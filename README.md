@@ -72,6 +72,23 @@ When smoke is unnecessary, integration and completion require no additional user
 Planning incorporates relevant project review rules, regressions, and edge cases; independent
 review examines the entire change.
 
+Both standard and goal-loop features scope verification by change impact. For a low-risk change,
+evidence from previously verified completed artifacts may be reused without repeated confirmation
+or content rereading when the applicable criteria remain valid and recorded paths, sizes, and
+modification times match. Metadata equality is not proof of content identity; do not apply this
+assumption to files still being written, missing records, unreliable modification times, or suspected
+damage. Start with changed or missing files and dependent results; when acceptance criteria change,
+reevaluate after assessing whether existing measurements suffice. Run independent checks in parallel
+within approved CPU, memory, and I/O limits, recording why this is unsuitable when applicable.
+Mandatory checks, explicit full-content inspection contracts, target and guardrail measurement, and
+independent review of the entire change remain required.
+
+Manage resources independently by host and type, and by device when individual GPU control is needed.
+The default stop blocks new assignments to that resource and waits for running work to finish,
+without automatically changing other resources' allocations or active states. Assess safe interruption
+separately for immediate-release requests. If actual shared dependencies make an impact unavoidable,
+disclose its scope and take only necessary actions.
+
 ## Workflow artifacts
 
 Finalized plans are saved atomically under

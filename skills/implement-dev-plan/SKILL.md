@@ -101,6 +101,22 @@ Treat Git as source of truth. Show metadata mismatches and repair them only afte
 
 When `<git-common-dir>/dev-plan-workflow/integration.pending` exists, block other integrations and require the matching feature to choose integration completion under the recorded policy or main rollback.
 
+## Verify and manage resources by change impact
+
+Apply this policy to standard features, goal loops, and re-entry. Before rechecking, assess change impact on result generation, acceptance criteria, inputs, the execution environment, and existing artifacts. Distinguish file changes from result validity under current criteria; do not start full content inspection of past artifacts solely because resource allocation changed.
+
+- For a low-risk change, evidence may be reused without rereading content or requesting confirmation each time when previously verified completed artifacts remain valid under the applicable criteria and their recorded paths, sizes, and modification times match. Metadata equality is not proof of content identity. Do not apply this assumption to files still being written, missing comparison records, unreliable modification times, or signs of damage.
+- Start with changed, missing, or suspect files and dependent results. Expand checks as needed when impact cannot be bounded or affects the whole set, and record the reason for a full inspection. Missing records alone do not justify an unnecessary full inspection.
+- When acceptance criteria change, reevaluate under the new criteria using existing measurements when sufficient. When generation logic changes, assess whether new requirements also apply to past results. Do not skip semantic verification merely because files are unchanged.
+- When verifying new accumulated artifacts, record the paths, sizes, modification times, verification criteria, inputs, environment, and evidence provenance needed for reuse in a form suitable for the target project. On resumption, reuse valid completed evidence and check unfinished or invalidated scopes. Do not impose separate management procedures on tasks without accumulated artifacts.
+- Run independent checks in parallel within approved CPU, memory, and I/O limits. Record why parallel execution is unsuitable due to contention with running work, dependencies, or tool constraints. Report actual checks separately from reused evidence, including scope, rationale, and remaining uncertainty.
+
+Preserve mandatory repository checks, explicit full-content inspection contracts, target and guardrail measurement, and independent review of the entire change. Explicitly agree on any necessary change to an existing contract; reuse must not relabel failure or missing execution as success.
+
+When allocating resources, manage allocation, stop, and resume state independently by host and resource type, including device identifiers when individual GPU control is needed. Changing one unit must not automatically change another unit's allocation or active state. Preserve logical independence without requiring separate processes.
+
+The default stop blocks new assignments to that resource and waits for running work to finish. Distinguish the stop request from completed resource release, and do not reset other units' settings on resumption. For immediate-release requests, assess safe interruption, checkpointing, and reassignment for that resource without stopping unrelated resources. If actual shared dependencies make an impact unavoidable, disclose its scope and take only necessary actions. Apply the same resource allocation boundaries to verification work.
+
 ## Implement a standard feature
 
 Implement autonomously within the local plan while treating feature spec and current spec as authoritative intent. Ask when intent must be reinterpreted, an unsafe decision is required, or progress genuinely stalls.
@@ -119,7 +135,7 @@ Enforce every budget. When budget is exhausted before target, do not mark comple
 
 ## Bind results and run independent review
 
-Bind verification and review results to a clean feature HEAD and mark them stale after changes. For a goal loop, verify target, guardrails, and applicable final checks at the verified best checkpoint.
+Bind verification and review results to a clean feature HEAD and mark them stale after changes. At the new HEAD, reassess change impact and satisfy applicable contracts. Unaffected individual evidence may be linked into the new verification record with provenance, scope, and rationale under the reuse conditions above, but never record a past run as having run at the new HEAD or carry forward the old review approval unchanged. For a goal loop, verify target, guardrails, and applicable final checks at the verified best checkpoint.
 
 After completing applicable verification, create one reviewer subagent that did not participate in implementing this change and has isolated implementation context, and provide only the following. An implementation agent's own checks do not replace final independent review. Independent review still applies without a separate eval contract; never present absent results as passed.
 
@@ -129,6 +145,8 @@ After completing applicable verification, create one reviewer subagent that did 
 - actual verification evidence and contract omission reasons, including eval results when applicable.
 
 The reviewer must work read-only and must not modify files, commit, push, post comments, or delegate. It must read applicable root and scoped `AGENTS.md`, overrides and linked review guidance, spec, current spec, and actual verification evidence, then inspect the complete diff from merge-base through feature HEAD, surrounding code for every changed path, relevant tests, and call sites. It must continue through the whole diff after finding the first issue and keep cited lines minimal and overlapping the reviewed diff.
+
+The reviewer must also examine evidence reuse conditions, affected scope, and the rationale for expanding checks or running them in parallel. Preserve full diff review, while choosing the scope of past artifact content reinspection by change impact and actual evidence.
 
 Judge proportionately to the repository context and change risk, and examine actual defects beyond the plan checklist. For a finding based on a project rule, also cite the original guidance file and minimal line range. Report a finding only when it has meaningful correctness, security, performance, or maintainability impact, is discrete and actionable, was introduced by this change, is demonstrated by a real scenario, and would probably be fixed by the author. Exclude speculation, pre-existing problems, intentional changes, and trivial style nits.
 

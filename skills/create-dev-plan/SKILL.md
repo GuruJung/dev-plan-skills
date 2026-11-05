@@ -69,6 +69,18 @@ Omitting a contract does not waive mandatory repository checks. Do not turn a fa
 
 For both feature types, read applicable `AGENTS.md`, overrides, and linked review documents. Connect change-relevant constraints, invariants, and risks concerning correctness, security, performance, maintainability, regressions, related call sites, and edge cases to spec acceptance criteria and local verification methods. Do not copy native review output JSON, finding style, or priority notation into plans. Independent review after implementation examines the entire change, beyond the plan checklist.
 
+## Plan verification and resources by change impact
+
+For both feature types, scope verification to change impact. Distinguish effects on result generation, acceptance criteria, inputs, and the execution environment, and assess file stability separately from validity under current criteria. Do not plan full content inspection of past artifacts solely because resource allocation changed.
+
+For accumulated artifacts, fix evidence reuse conditions, affected-scope rechecks, and conditions for expanding to a full inspection in the local plan. For a low-risk change, evidence may be reused without another confirmation when previously verified completed artifacts remain valid under the applicable criteria and their recorded paths, sizes, and modification times match. This is not proof of content identity. Do not apply this assumption to files still being written, missing comparison records, unreliable modification times, or signs of damage. Missing records alone do not require an unnecessary full inspection; determine the scope needed to obtain evidence. For changed acceptance criteria, assess whether existing measurements suffice for reevaluation; for changed generation logic, assess whether new requirements also apply to past results.
+
+Consider verification cost and plan to run independent checks in parallel within approved CPU, memory, and I/O limits; record why parallel execution is unsuitable when applicable. For accumulated artifacts or multiple resources, specify verification resource limits and control units in the local plan. Adapt reusable evidence and metadata records and interrupted-check resumption to the target project without imposing a new shared format. Do not add these management procedures to tasks without these conditions.
+
+When allocating resources, plan independent allocation, stop, and resume state by host and resource type, including device identifiers when individual GPU control is needed. Changing one unit must not automatically change another unit's allocation or active state. Separate processes are not required. The default stop blocks new assignments to that resource and waits for running work to finish; assess safe interruption, checkpointing, and reassignment separately for immediate-release requests. If actual shared dependencies make an impact unavoidable, identify its scope and necessary actions, and apply the same allocation boundaries to verification work.
+
+Preserve mandatory repository checks, explicit full-content inspection contracts, target and guardrail measurement, and independent review of the entire change. Explicitly agree on changes to existing contracts, and plan to report actual execution separately from evidence reuse.
+
 ## Fix current-spec impact
 
 In `Tracked Feature Spec`, make `Current Spec Impact` state exactly which current intentions to add, replace, or remove in `docs/dev-plans/current-spec.md`. When no current spec exists, include creation of the initial file with coverage limited to decisions made under the new system and the current intent introduced by this feature.

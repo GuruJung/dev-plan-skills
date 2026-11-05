@@ -40,6 +40,25 @@
   이유를 기록한다. 계약이 없어도 의미 중심 승인 기준, 적절한 검증과 독립 리뷰를 유지한다.
   검사 실패나 환경 부족을 계약 생략으로 통과시키지 않는다. smoke가 불필요하면 추가
   사용자 확인 없이 통합·완료한다. 목표 루프의 목표·guardrail 측정과 예산은 유지한다.
+- standard와 goal-loop 모두 검증 범위를 변경 영향에 맞춘다. 저위험 변경에서 이전에
+  검증한 완료 결과물의 기준이 유효하고 경로·크기·수정 시각이 기록과 같으면 별도 확인 없이
+  증거를 재사용할 수 있다. 메타데이터 일치를 내용 동일성의 증명으로 표현하지 않으며,
+  작성 중·비교 기록 부재·신뢰하기 어려운 수정 시각·손상 의심에는 이 가정을 적용하지 않는다.
+- 파일의 변경 여부와 현재 기준의 유효성을 구분한다. 변경·누락·의심 파일과 의존 결과부터
+  검사하고 전수 검사 확대에는 근거를 남긴다. 기준 변경은 충분한 기존 측정값으로 재평가할
+  수 있으며 생성 로직 변경은 과거 결과에도 새 요구사항이 적용되는지 판단한다.
+- 누적 결과물의 검증 증거와 메타데이터를 남겨 재개 시 재사용한다. 실제 실행과 재사용의
+  출처·범위·근거를 구분하고, HEAD 변경 후 최종 검증 판단을 갱신한다. 과거 실행이나 review
+  승인을 새 HEAD의 것으로 그대로 옮기지 않는다. 기록 부재만으로 불필요한 전수 검사를
+  시작하지 않으며 해당 상황이 없는 작업에 별도 관리 절차를 강제하지 않는다.
+- 독립 검사는 승인된 CPU·메모리·I/O 한도 내에서 병렬 수행하고 부적절하면 이유를 남긴다.
+  필수 검사, 명시적 내용 전수 검사 계약, 목표·guardrail 측정과 전체 변경 독립 리뷰는 유지하며
+  기존 계약 변경은 명시적으로 합의한다. reviewer도 증거 재사용과 검사 범위의 근거를 확인한다.
+- 자원 할당·중지·재개는 호스트·종류별로, 필요한 경우 GPU 장치별로 독립 제어한다.
+  한 단위 변경이 다른 단위의 할당량·활성 상태를 자동 변경하지 않으며 별도 프로세스를
+  강제하지 않는다. 기본 중지는 신규 배정을 막고 기존 작업의 완료를 기다리며 요청과 실제
+  반환을 구분한다. 즉시 반환은 안전한 중단·checkpoint·재배정 가능성을 판단한다.
+  실제 공유 의존성이 있으면 영향을 밝히고 필요한 조치만 수행하며 검증에도 같은 경계를 적용한다.
 - `$save-dev-plan`은 독립된 `spec.md`, `plan.md`와 schema-v2 `state.json`을 worktree나
   branch를 변경하지 않고 Git 공용 metadata에 원자적으로 저장한다.
 - host의 "Implement this plan" 선택은 같은 대화의 최신 확정 계획을 `$save-dev-plan`으로
@@ -91,4 +110,5 @@
 [`20260904-add-readme-skill-usage`](specs/20260904-add-readme-skill-usage/spec.md),
 [`20260904-bilingual-user-focused-readme`](specs/20260904-bilingual-user-focused-readme/spec.md),
 [`20260915-streamline-planning-and-optional-validation`](specs/20260915-streamline-planning-and-optional-validation/spec.md),
-[`20260920-expand-implementation-delegation`](specs/20260920-expand-implementation-delegation/spec.md)이다.
+[`20260920-expand-implementation-delegation`](specs/20260920-expand-implementation-delegation/spec.md),
+[`20261105-incremental-validation-resource-isolation`](specs/20261105-incremental-validation-resource-isolation/spec.md)이다.
