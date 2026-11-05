@@ -15,14 +15,15 @@ If Plan mode is not active, ask the user to switch to Plan mode and invoke `$cre
 
 When `docs/dev-plans/current-spec.md` exists, read it first for current product intent. Read only `docs/dev-plans/specs/*/spec.md` documents that are relevant to the task and linked from the current spec when decision rationale is needed. Do not infer intent outside current-spec coverage from code; ask the user when that intent is material.
 
-For both feature types, rely on native Plan mode for general exploration and interviewing. The type-specific instructions below are additional matters to resolve; they do not limit the scope of questions to those items.
-
+Rely on native Plan mode for general exploration and interviewing.
 After exploration, classify the feature type:
 
 - `standard`: a bounded implementation with semantic acceptance criteria;
 - `goal-loop`: repeated implementation or tuning against a measurable target.
 
 When the type is clear, select it directly, briefly report the selection, and continue with that interview. Only when it remains unclear after exploration, require a choice between `standard` and `goal-loop`. Localize displayed labels while preserving these internal values and use structured user input when available. Do not offer another type.
+
+The type-specific instructions below are additional matters to resolve; they do not limit the scope of questions to those items.
 
 ## Separate durable intent from execution information
 
