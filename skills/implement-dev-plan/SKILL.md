@@ -84,7 +84,7 @@ Before implementation, read `Current Spec Impact` from the tracked feature spec.
 - When current spec is absent, create `docs/dev-plans/current-spec.md` in the feature spec's prose language with coverage stating that only decisions made under the new system are authoritative there, plus the approved current intent introduced by this feature.
 - For `add`, `replace`, and `remove`, preserve the meaning of retained current intent, coverage, and decision rationale while making all current-spec prose match the feature spec language, then apply the change as current-state statements. Do not translate commands, paths, or identifiers, create a partially translated mixed-language document, or retain chronology or superseded text. Link a relevant feature spec when rationale is needed in current context.
 - For `No change`, do not translate current spec even when its language differs; preserve the named invariants and do not edit current spec.
-- When latest main's current spec conflicts semantically, do not choose an intent silently; re-plan.
+- When latest main's current spec conflicts semantically, do not choose an intent silently; re-plan. The comparison in Revalidate main and build smoke below also applies to `No change`.
 
 ## Diagnose re-entry
 
@@ -93,13 +93,15 @@ Treat a newly prepared feature with no implementation, eval, or review evidence 
 - local plan, tracked feature spec, current spec, and state;
 - worktree, branch, HEAD, and merge-base with main;
 - staged, unstaged, and untracked changes and commits after the merge-base;
-- authoritative eval and review HEADs;
+- authoritative eval and review HEADs and the main SHA examined for that verification and review;
 - native-goal state for a goal loop;
 - integration and rollback evidence.
 
 Treat Git as source of truth. Show metadata mismatches and repair them only after the user chooses a recovery action. Never discard, reset, or remove feature work without explicit approval.
 
 When `<git-common-dir>/dev-plan-workflow/integration.pending` exists, block other integrations and require the matching feature to choose integration completion under the recorded policy or main rollback.
+
+When resuming unfinished implementation, reread main's current spec under Revalidate main and build smoke below and assess existing evidence validity. Follow the existing integration recovery procedure for completion-marker recovery.
 
 ## Verify and manage resources by change impact
 
@@ -139,14 +141,14 @@ Bind verification and review results to a clean feature HEAD and mark them stale
 
 After completing applicable verification, create one reviewer subagent that did not participate in implementing this change and has isolated implementation context, and provide only the following. An implementation agent's own checks do not replace final independent review. Independent review still applies without a separate eval contract; never present absent results as passed.
 
-- tracked feature spec, relevant current spec, and acceptance criteria;
+- tracked feature spec and acceptance criteria, distinguishing current spec at the examined main SHA from the final current spec at feature HEAD;
 - comparison ref and feature HEAD;
 - complete merge diff target;
 - actual verification evidence and contract omission reasons, including eval results when applicable.
 
 The reviewer must work read-only and must not modify files, commit, push, post comments, or delegate. It must read applicable root and scoped `AGENTS.md`, overrides and linked review guidance, spec, current spec, and actual verification evidence, then inspect the complete diff from merge-base through feature HEAD, surrounding code for every changed path, relevant tests, and call sites. It must continue through the whole diff after finding the first issue and keep cited lines minimal and overlapping the reviewed diff.
 
-The reviewer must also examine evidence reuse conditions, affected scope, and the rationale for expanding checks or running them in parallel. Preserve full diff review, while choosing the scope of past artifact content reinspection by change impact and actual evidence.
+The reviewer must compare final code and current spec against latest main's current intent and this feature's approved `Current Spec Impact`, checking semantic conflicts and omitted prior intent. It must also examine evidence reuse conditions, affected scope, and the rationale for expanding checks or running them in parallel. Preserve full diff review, while choosing the scope of past artifact content reinspection by change impact and actual evidence.
 
 Judge proportionately to the repository context and change risk, and examine actual defects beyond the plan checklist. For a finding based on a project rule, also cite the original guidance file and minimal line range. Report a finding only when it has meaningful correctness, security, performance, or maintainability impact, is discrete and actionable, was introduced by this change, is demonstrated by a real scenario, and would probably be fixed by the author. Exclude speculation, pre-existing problems, intentional changes, and trivial style nits.
 
@@ -154,9 +156,13 @@ Order findings by severity and use `[P1] <imperative title> - path/to/file:line`
 
 ## Revalidate main and build smoke
 
-Find the unique clean main worktree and fetch `origin/main` when configured. Fast-forward when behind and stop as `integration-blocked` when diverged. Rebase feature when main is not its ancestor and re-plan conflicts that change intent.
+Find the unique clean main worktree and fetch `origin/main` when configured. Fast-forward when behind and stop as `integration-blocked` when diverged. Identify latest main's SHA and read `docs/dev-plans/current-spec.md` at that commit. Distinguish it from current spec modified in the feature, and read only relevant tracked feature specs linked from main's current spec when decision rationale is needed. If current spec is absent or material intent outside its coverage is unclear, consult existing specs and guidance, then ask the user about unresolved intent.
 
-When main changed after authoritative verification, rerun or reassess applicable verification and create a new reviewer when effective merge diff changed. Set `integration-ready`, `validated_feature_head`, and `validated_main_sha` only for a clean, verified, accepted HEAD.
+Rebase feature when main is not its ancestor. Compare latest main's current intent, this tracked feature spec's approved scope and `Current Spec Impact`, and the code and current spec after rebase. Apply this comparison to `No change` as well, checking semantic conflicts and omitted prior intent even without Git conflicts or an effective merge diff change. Fix defects within approved intent and recheck the affected scope; for conflicting approved intentions or conflicts that change intent, re-plan without silently choosing either side.
+
+When main changed after authoritative verification, assess semantic impact against the previous verification and review basis and rerun or reassess applicable verification. Create a new reviewer when effective merge diff changed or when intent, constraints, or acceptance criteria relevant to this feature changed. Do not require a new reviewer solely for unrelated main changes, but refresh the final acceptance decision at the new HEAD rather than carrying forward the old approval unchanged. When a new reviewer is unnecessary, have the existing reviewer recheck the current HEAD; create a new reviewer if the existing one is unavailable. Apply the change-impact reuse conditions above to verification evidence.
+
+In existing verification and review records, record the examined main SHA, semantic impact, and the scope and rationale for reruns and evidence reuse. If main changes again during verification or integration returns `stale-main` or `not-fast-forward`, repeat from the latest-main intent check in this section. Set `integration-ready`, `validated_feature_head`, and `validated_main_sha` only for a clean HEAD verified and accepted against that main.
 
 Prepare the planned smoke contract only for `smoke_required: true`. Reuse commands based on latest successful eval durations or validate separate smoke commands before integration. Require at least one safe, locally repeatable command within the plan threshold (default 60 seconds), without deployment or irreversible external side effects. For `smoke_required: false`, do not create smoke; integrate after applicable verification and independent review without another user confirmation.
 

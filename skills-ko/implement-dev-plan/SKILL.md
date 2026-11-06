@@ -84,7 +84,7 @@ checkpoint 생성·복원 및 최종 검증·독립 리뷰 전에 위임 결과�
 - current spec이 없으면 feature spec의 서술 언어로 `docs/dev-plans/current-spec.md`를 만들고 새 체계 이후의 결정만 authoritative하다는 coverage와 승인된 현재 의도를 기록합니다.
 - `add`, `replace`, `remove`이면 retained current intent, coverage와 결정 근거의 의미를 보존하면서 current spec 전체 서술을 feature spec 언어로 맞춘 뒤 현재 상태 문장으로 변경을 적용합니다. 명령, 경로와 식별자는 번역하지 않고, 일부만 번역한 혼합 언어 문서를 만들거나 연대기·superseded 문장을 남기지 않습니다. 현재 문맥에서 결정 이유가 필요하면 관련 feature spec을 연결합니다.
 - `No change`이면 언어가 달라도 번역하지 않고 명시된 불변조건을 보존하며 current spec을 수정하지 않습니다.
-- 최신 main의 current spec과 의미 충돌이 있으면 어느 의도도 임의로 선택하지 말고 재계획합니다.
+- 최신 main의 current spec과 의미 충돌이 있으면 어느 의도도 임의로 선택하지 말고 재계획합니다. 아래 최신 main 재검증 절의 대조는 `No change`에도 적용합니다.
 
 ## 재진입 진단
 
@@ -93,13 +93,15 @@ checkpoint 생성·복원 및 최종 검증·독립 리뷰 전에 위임 결과�
 - local plan, tracked feature spec, current spec과 state
 - worktree, branch, HEAD, main과 merge-base
 - staged, unstaged, untracked 변경과 merge-base 이후 commit
-- authoritative eval·review HEAD
+- authoritative eval·review HEAD와 해당 검증·리뷰에서 확인한 main SHA
 - goal loop native goal 상태
 - integration과 rollback 증거
 
 Git을 source of truth로 취급하세요. metadata가 불일치하면 보여 주고 사용자가 복구 동작을 선택한 뒤에만 고치세요. 사용자 승인 없이 feature 작업을 버리거나 reset·제거하지 마세요.
 
 `<git-common-dir>/dev-plan-workflow/integration.pending`이 있으면 다른 통합을 차단하고 matching 기능에는 기록된 정책에 따른 통합 마무리 또는 main rollback 선택을 요구하세요.
+
+미완료 구현을 재개할 때는 아래 최신 main 재검증 절에 따라 main의 current spec을 다시 읽고 기존 증거의 유효성을 판단하세요. 완료 marker 복구는 기존 통합 복구 절차를 따르세요.
 
 ## 변경 영향에 따른 검증과 자원 관리
 
@@ -139,14 +141,14 @@ goal 도구가 있으면 활성 goal을 확인해 같은 feature ID와 objective
 
 적용되는 검증을 마친 뒤 해당 변경의 구현에 참여하지 않았고 구현 context가 격리된 reviewer subagent 하나를 생성하고 다음만 제공하세요. 구현 agent의 자체 점검은 최종 독립 리뷰를 대신하지 않습니다. 별도 eval 계약이 없어도 독립 리뷰를 수행하며, 없는 결과를 통과로 표시하지 마세요.
 
-- tracked feature spec, 관련 current spec과 승인 기준
+- tracked feature spec과 승인 기준, 확인한 main SHA의 current spec 및 feature HEAD의 최종 current spec을 구분한 자료
 - comparison ref와 feature HEAD
 - 전체 merge diff target
 - 실제 검증 증거와 계약 생략 이유, 해당하는 경우 eval results
 
 reviewer는 read-only로 작업하고 파일 수정, commit, push, comment 게시 또는 위임을 하지 않습니다. 적용되는 root·scoped `AGENTS.md`, override와 연결된 리뷰 지침, spec, current spec, 실제 검증 증거를 읽고 merge-base부터 feature HEAD까지 전체 diff와 모든 changed path 주변 코드, 관련 테스트와 call site를 조사하세요. 첫 finding을 찾은 뒤에도 전체 diff를 끝까지 확인하고 인용 line은 reviewed diff와 겹치는 최소 범위로 제한하세요.
 
-reviewer는 증거 재사용 조건과 영향 범위, 검사 확대·병렬 실행 판단의 근거도 확인하세요. 전체 diff 검토는 유지하되 과거 결과물 내용을 다시 읽을 범위는 변경 영향과 실제 증거에 따라 정하세요.
+reviewer는 최신 main의 현재 의도와 이번 feature의 승인된 `Current Spec Impact`를 기준으로 최종 코드와 current spec을 대조하고 의미 충돌과 선행 의도 누락을 확인하세요. 증거 재사용 조건과 영향 범위, 검사 확대·병렬 실행 판단의 근거도 확인하세요. 전체 diff 검토는 유지하되 과거 결과물 내용을 다시 읽을 범위는 변경 영향과 실제 증거에 따라 정하세요.
 
 저장소 수준과 변경 위험에 비례해 판단하고 계획 체크리스트 밖의 실제 결함도 검토하세요. 프로젝트 규칙에 근거한 finding은 해당 지침 파일의 원문과 최소 line 범위도 인용하세요. meaningful correctness·security·performance·maintainability 영향이 있고, 분리 가능하며, 이번 변경이 만들었고, 실제 scenario로 입증되며, 작성자가 고칠 가능성이 높은 문제만 finding으로 보고하세요. 추측, 기존 문제, 의도된 변경과 사소한 style nit는 제외하세요.
 
@@ -154,9 +156,13 @@ finding은 심각도순으로 `[P1] <명령형 제목> - path/to/file:line`과 �
 
 ## 최신 main 재검증과 smoke
 
-유일하고 clean인 main worktree를 찾아 설정된 경우 `origin/main`을 fetch하세요. behind면 fast-forward하고 diverge하면 `integration-blocked`로 중단하세요. main이 feature HEAD의 ancestor가 아니면 rebase하고, intent가 바뀌는 conflict는 재계획하세요.
+유일하고 clean인 main worktree를 찾아 설정된 경우 `origin/main`을 fetch하세요. behind면 fast-forward하고 diverge하면 `integration-blocked`로 중단하세요. 최신 main SHA를 확인하고 그 commit의 `docs/dev-plans/current-spec.md`를 읽으세요. feature에서 수정한 current spec과 구분하고, 결정 이유가 필요할 때만 main의 current spec에서 연결한 관련 tracked feature spec을 읽으세요. current spec이 없거나 coverage 밖의 중요한 의도가 불명확하면 기존 명세와 지침을 확인하고, 해결되지 않는 의도는 사용자에게 확인하세요.
 
-authoritative 검증 이후 main이 바뀌면 적용되는 검증을 재실행·재검토하고 effective merge diff가 바뀌면 새 reviewer를 생성하세요. clean하고 검증·승인된 HEAD에만 `integration-ready`, `validated_feature_head`, `validated_main_sha`를 설정하세요.
+main이 feature HEAD의 ancestor가 아니면 rebase하세요. 최신 main의 현재 의도, 이번 tracked feature spec의 승인 범위와 `Current Spec Impact`, rebase 후 코드와 current spec을 대조하세요. 이 대조는 `No change`에도 적용하며 Git 충돌이나 effective merge diff 변화가 없어도 의미 충돌과 선행 의도 누락을 확인하세요. 승인된 의도 안에서 해결 가능한 결함은 수정한 뒤 영향 범위를 재검증하고, 승인 의도 간 충돌이나 intent를 바꾸는 conflict는 어느 쪽도 임의로 선택하지 말고 재계획하세요.
+
+authoritative 검증 이후 main이 바뀌면 이전 검증·리뷰 기준과 비교해 의미 영향을 판단하고 적용되는 검증을 재실행·재검토하세요. effective merge diff가 바뀌거나 이번 기능과 관련된 의도·제약·승인 기준이 바뀌면 새 reviewer를 생성하세요. 무관한 main 변경만으로 새 reviewer를 강제하지 않되, 새 HEAD의 최종 승인 판단은 갱신하고 이전 승인을 그대로 옮기지 마세요. 새 reviewer가 필요하지 않으면 기존 reviewer에게 현재 HEAD의 재검토를 맡기고, 기존 reviewer를 사용할 수 없으면 새 reviewer를 생성하세요. 검증 증거는 위 변경 영향에 따른 재사용 조건을 적용하세요.
+
+기존 검증·리뷰 기록에 확인한 main SHA, 의미 영향, 재실행·재사용 범위와 근거를 남기세요. 검증 중 main이 다시 바뀌거나 `stale-main`·`not-fast-forward`로 돌아오면 이 절의 최신 main 의도 확인부터 반복하세요. 해당 main 기준으로 clean하고 검증·승인된 HEAD에만 `integration-ready`, `validated_feature_head`, `validated_main_sha`를 설정하세요.
 
 `smoke_required: true`일 때만 계획의 smoke 계약을 준비하세요. 최신 성공 eval의 duration을 참고해 명령을 재사용하거나 별도 smoke 명령을 통합 전에 검증하고, 계획 threshold(기본 60초) 이내이며 local에서 안전하게 반복 가능한 명령을 하나 이상 확보하세요. deployment나 되돌릴 수 없는 외부 side effect는 허용하지 않습니다. `smoke_required: false`이면 smoke를 만들지 않고 적용되는 검증과 독립 리뷰 후 추가 사용자 확인 없이 통합합니다.
 

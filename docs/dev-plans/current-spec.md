@@ -78,6 +78,14 @@
 - current spec에 의미 변경을 적용할 때는 기존 내용을 포함한 전체 서술 언어를 해당
   기능 명세의 주된 서술 언어와 맞춘다. `No change`인 기능은 언어 차이만을 이유로 이
   파일을 수정하지 않는다.
+- 통합 전과 main 갱신 후 재검증, 미완료 구현 재진입에서는 최신 main의 current spec을 읽고
+  이번 기능의 승인된 의도·`Current Spec Impact` 및 rebase 결과와 대조한다. Git 충돌이나
+  diff 변화가 없어도 의미 충돌과 선행 의도 누락을 확인하며 `No change`에도 적용한다.
+  결정 이유가 필요할 때만 current spec에서 연결한 관련 기능 명세를 읽는다.
+- effective merge diff 또는 관련 의도·제약·승인 기준이 바뀌면 새 독립 reviewer가 검토한다.
+  무관한 main 변경만으로 새 reviewer를 강제하지 않으며 새 HEAD의 최종 승인 판단은 갱신한다.
+  승인 의도 간 충돌은 재계획하고, 수정·검증과 증거 재사용 범위는 변경 영향에 따라 정한다.
+  확인한 main SHA와 의미 영향·검증 근거를 남기고 검증 중 main이 바뀌면 다시 확인한다.
 - 독립 리뷰와 재검증을 통과한 기능은 검증된 main을 유일한 부모로 하고 검증된 feature
   tree를 그대로 담는 단일 squash commit으로 main에 통합한다. commit 제목은
   `<기능 제목> (<feature-id>)`이며 feature HEAD와 통합된 main SHA를 별도로 기록한다.
@@ -111,4 +119,5 @@
 [`20260904-bilingual-user-focused-readme`](specs/20260904-bilingual-user-focused-readme/spec.md),
 [`20260915-streamline-planning-and-optional-validation`](specs/20260915-streamline-planning-and-optional-validation/spec.md),
 [`20260920-expand-implementation-delegation`](specs/20260920-expand-implementation-delegation/spec.md),
-[`20261105-incremental-validation-resource-isolation`](specs/20261105-incremental-validation-resource-isolation/spec.md)이다.
+[`20261105-incremental-validation-resource-isolation`](specs/20261105-incremental-validation-resource-isolation/spec.md),
+[`20261106-revalidate-latest-main-intent`](specs/20261106-revalidate-latest-main-intent/spec.md)이다.

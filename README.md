@@ -104,6 +104,11 @@ declared coverage. A pure refactor that preserves current intent adds only its f
 When current-spec meaning changes, align the prose language of the entire document with the
 predominant prose language of the feature spec. Do not translate it for `No change`.
 
+Before integration, reread latest main's current spec and compare it with this feature's approved
+intent and the rebase result. Even when the feature diff is unchanged, changes to relevant intent,
+constraints, or acceptance criteria require a new independent reviewer. Re-plan conflicting approved
+intentions and scope fixes and revalidation by change impact.
+
 ## Updating, uninstalling, and restoring
 
 ### Update

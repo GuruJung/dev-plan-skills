@@ -97,6 +97,10 @@ current spec은 명시된 coverage 안에서 의도의 기준이다. 현재 의�
 feature spec만 추가한다. current spec의 의미가 바뀌면 문서 전체의 서술 언어를 feature
 spec의 주된 서술 언어에 맞춘다. `No change`이면 번역하지 않는다.
 
+통합 전에는 최신 main의 current spec을 다시 읽고 이번 기능의 승인된 의도 및 rebase 결과와
+대조한다. feature diff가 같아도 관련 의도·제약·승인 기준이 바뀌면 새 독립 reviewer가
+검토한다. 승인 의도 간 충돌은 재계획하고, 수정과 재검증 범위는 변경 영향에 따라 정한다.
+
 ## 업데이트·제거·복원
 
 ### 업데이트
