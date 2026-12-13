@@ -42,9 +42,11 @@ jobs:
           - name: Windows PowerShell
             os: windows-latest
             shell: powershell
+            major: 5
           - name: Windows pwsh
             os: windows-latest
             shell: pwsh
+            major: 7
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -73,15 +75,15 @@ jobs:
           /bin/bash tests/smoke-dev-plan-workflow.sh
       - name: Test native PowerShell with Git
         if: runner.os == 'Windows'
-        shell: ${{ matrix.shell }}
+        shell: pwsh
         run: |
+          $engine = (Get-Command '${{ matrix.shell }}.exe').Source
+          & $engine -NoProfile -Command '$PSVersionTable.PSVersion; if ($PSVersionTable.PSVersion.Major -ne ${{ matrix.major }}) { exit 1 }'
+          if ($LASTEXITCODE) { throw 'Unexpected PowerShell version' }
           $gitDir = Split-Path (Get-Command git.exe).Source
           $env:PATH = "$gitDir;$PSHOME;$env:SystemRoot\System32;$env:SystemRoot"
-          $PSVersionTable.PSVersion
-          if ('${{ matrix.shell }}' -eq 'powershell' -and $PSVersionTable.PSVersion.Major -ne 5) { throw 'Expected Windows PowerShell' }
-          if ('${{ matrix.shell }}' -eq 'pwsh' -and $PSVersionTable.PSVersion.Major -ne 7) { throw 'Expected PowerShell 7' }
           foreach ($suite in 'test-dev-plan-workflow', 'test-global-skills-install', 'smoke-dev-plan-workflow') {
-            & (Get-Process -Id $PID).Path -NoProfile -File ".\tests\$suite.ps1"
+            & $engine -NoProfile -File ".\tests\$suite.ps1"
             if ($LASTEXITCODE -ne 0) { throw "$suite failed ($LASTEXITCODE)" }
           }
 
