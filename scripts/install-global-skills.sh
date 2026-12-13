@@ -7,8 +7,8 @@ Usage:
   install-global-skills.sh
   install-global-skills.sh --check
 
-Install or verify independent copies of this repository's three skills under
-~/.agents/skills. Updates back up and replace the complete workflow atomically.
+Install or verify independent copies of this repository's three skills at
+the existing location or ~/.agents/skills. Updates back up and replace the complete workflow atomically.
 EOF
 }
 
@@ -53,9 +53,10 @@ for skill in "${skill_names[@]}"; do
   elif [[ -e "$target" ]]; then
     [[ -d "$target" ]] || fail "target exists and is not a directory: $target"
     has_existing=true
-    if ! directories_equal "$source_dir" "$target"; then
+    directories_equal "$source_dir" "$target" || {
+      [[ $? == 1 ]] || fail "cannot compare $target"
       all_current=false
-    fi
+    }
   else
     all_current=false
   fi
@@ -100,7 +101,7 @@ recover_installation() {
     fi
 
     was_promoted=false
-    for promoted_skill in "${promoted[@]}"; do
+    for promoted_skill in ${promoted[@]+"${promoted[@]}"}; do
       if [[ "$promoted_skill" == "$skill" ]]; then
         was_promoted=true
         break

@@ -41,6 +41,7 @@ install_script=$repo_root/scripts/install-global-skills.sh
 uninstall_script=$repo_root/scripts/uninstall-global-skills.sh
 source_root=$repo_root/skills
 skill_names=(create-dev-plan save-dev-plan implement-dev-plan)
+TMPDIR=$(cd "${TMPDIR:-/tmp}" && pwd -P)
 test_root=$(mktemp -d "${TMPDIR:-/tmp}/dev plan workflow skills tests.XXXXXX")
 
 cleanup() {
@@ -328,5 +329,29 @@ done
 run_install "$retention_root" --check
 run_uninstall "$retention_root" >/dev/null
 run_uninstall "$retention_root"
+
+# Exercise default and partial installations without touching a real home.
+(
+  unset DEV_PLAN_WORKFLOW_TARGET_ROOT DEV_PLAN_WORKFLOW_BACKUP_ROOT
+  export HOME="$test_root/한글 home" CODEX_HOME="$test_root/custom"
+  mkdir -p "$HOME"
+  "$install_script"
+  "$install_script" --check
+  assert_directory "$HOME/.agents/skills/save-dev-plan"
+  "$uninstall_script"
+  mkdir -p "$HOME/.codex/skills/save-dev-plan"
+  printf old > "$HOME/.codex/skills/save-dev-plan/old"
+  "$install_script"
+  "$install_script" --check
+  assert_directory "$HOME/.codex/skills/implement-dev-plan"
+  assert_absent "$HOME/.agents/skills/create-dev-plan"
+  [[ $(count_backups "$HOME/.codex/skill-backups/dev-plan-workflow") == 1 ]] ||
+    fail 'partial upgrade was not backed up'
+  mkdir -p "$CODEX_HOME/skills/create-dev-plan"
+  if "$uninstall_script"; then fail 'removed an ambiguous installation'; fi
+  assert_directory "$HOME/.codex/skills/implement-dev-plan"
+  assert_directory "$CODEX_HOME/skills/create-dev-plan"
+  CODEX_HOME="$HOME/.codex" "$uninstall_script"
+)
 
 printf 'All global skill installer tests passed.\n'

@@ -33,14 +33,15 @@ assert_order() {
 [[ -f "$korean_readme" && ! -L "$korean_readme" ]] ||
   fail "missing or invalid Korean README: $korean_readme"
 
-if LC_ALL=C.utf8 grep -qP '[\x{AC00}-\x{D7A3}]' "$english_readme"; then
-  fail 'English README contains Hangul text'
-fi
-LC_ALL=C.utf8 grep -qP '[\x{AC00}-\x{D7A3}]' "$korean_readme" ||
-  fail 'Korean README contains no Hangul text'
-if LC_ALL=C.utf8 grep -qP '[\x{AC00}-\x{D7A3}]' "$agents_file"; then
-  fail 'AGENTS.md contains Hangul text'
-fi
+perl -Mstrict -Mwarnings -MEncode=decode,FB_CROAK -e '
+  for my $path (@ARGV) {
+    open(my $file, "<:raw", $path) or die "$path: $!";
+    local $/;
+    my $content = decode("UTF-8", scalar <$file>, FB_CROAK);
+    my $hangul = $content =~ /[\x{AC00}-\x{D7A3}]/;
+    die "Unexpected Hangul content in $path" if $hangul != ($path eq $ARGV[1]);
+  }
+' "$english_readme" "$korean_readme" "$agents_file"
 
 assert_contains "$english_readme" '[Korean](README-ko.md)'
 assert_contains "$korean_readme" '[English](README.md)'

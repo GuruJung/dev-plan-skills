@@ -28,12 +28,12 @@ ensure_plain_directory() {
 }
 
 require_only_spec_changes() {
-  local line path
-  while IFS= read -r line; do
-    path=${line:3}
-    [[ "$path" == "$relative_spec" ]] ||
-      fail "feature worktree contains an unrelated change: $path"
-  done < <(git -C "$feature_root" status --porcelain --untracked-files=all)
+  local status
+  status=$(git -C "$feature_root" status --porcelain --untracked-files=all) ||
+    fail 'cannot inspect feature worktree'
+  # The only allowed path contains just ASCII letters, digits, slash, dot and dash.
+  [[ -z "$status" || "${status:3}" == "$relative_spec" ]] ||
+    fail 'feature worktree contains an unrelated change'
 }
 
 metadata_dir=
@@ -127,8 +127,8 @@ if path_exists "$tracked_spec"; then
   cmp -s -- "$temporary_spec" "$tracked_spec" ||
     fail "temporary and tracked specs differ: $relative_spec"
 else
-  staged_spec=$feature_root/docs/dev-plans/specs/$feature_id/.spec.md.tmp-$$
-  cp -- "$temporary_spec" "$staged_spec"
+  staged_spec=$(mktemp "$feature_root/docs/dev-plans/specs/$feature_id/.spec.md.tmp.XXXXXX")
+  cp -p -- "$temporary_spec" "$staged_spec"
   cmp -s -- "$temporary_spec" "$staged_spec" ||
     fail 'copied spec failed verification'
   mv -- "$staged_spec" "$tracked_spec"
@@ -136,13 +136,13 @@ fi
 
 require_only_spec_changes
 git -C "$feature_root" add -- "$relative_spec"
-mapfile -t staged_paths < <(git -C "$feature_root" diff --cached --name-only)
-if ((${#staged_paths[@]} > 1)) ||
-   ((${#staged_paths[@]} == 1)) && [[ "${staged_paths[0]}" != "$relative_spec" ]]; then
+staged=$(git -C "$feature_root" diff --cached --name-only) ||
+  fail 'cannot inspect index'
+if [[ -n "$staged" && "$staged" != "$relative_spec" ]]; then
   fail 'index contains changes outside the tracked spec'
 fi
 
-if ((${#staged_paths[@]} == 1)); then
+if [[ -n "$staged" ]]; then
   git -C "$feature_root" commit -m "docs(spec): add $feature_id" -- "$relative_spec"
 else
   git -C "$feature_root" cat-file -e "HEAD:$relative_spec" 2>/dev/null ||

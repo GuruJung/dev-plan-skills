@@ -26,26 +26,51 @@ assert_plain_directory_or_absent() {
 copy_directory_contents() {
   local source=$1 destination=$2
 
-  mkdir -- "$destination"
-  cp -a -- "$source"/. "$destination"/
-  chmod --reference="$source" -- "$destination"
+  ! path_exists "$destination" || return 1
+  cp -a -- "$source" "$destination"
 }
 
 directories_equal() {
-  local left=$1 right=$2
-
-  diff -qr -- "$left" "$right" >/dev/null &&
-    cmp -s \
-      <(
-        CDPATH= cd -- "$left"
-        printf '.\0d\0%s\0\0' "$(stat -c %a .)"
-        find . -mindepth 1 -printf '%P\0%y\0%m\0%l\0' | LC_ALL=C sort -z
-      ) \
-      <(
-        CDPATH= cd -- "$right"
-        printf '.\0d\0%s\0\0' "$(stat -c %a .)"
-        find . -mindepth 1 -printf '%P\0%y\0%m\0%l\0' | LC_ALL=C sort -z
-      )
+  # Keep GNU-only installations usable without Perl. Compare entire records,
+  # rather than sorting independent mode and path fields.
+  if ! command -v perl >/dev/null 2>&1; then
+    local left right
+    left=$(cd "$1" && find . -printf '%P:%y:%m:%l\n' | LC_ALL=C sort) || return 2
+    right=$(cd "$2" && find . -printf '%P:%y:%m:%l\n' | LC_ALL=C sort) || return 2
+    [[ "$left" == "$right" ]] && diff --no-dereference -qr -- "$1" "$2" >/dev/null
+    return
+  fi
+  perl -Mstrict -Mwarnings -MFile::Compare=compare -e '
+    sub entries {
+      my ($dir) = @_;
+      opendir(my $handle, $dir) or die "$dir: $!";
+      my @files = sort grep { $_ ne "." && $_ ne ".." } readdir($handle);
+      closedir($handle) or die "$dir: $!";
+      return @files;
+    }
+    sub check {
+      my ($a, $b) = @_;
+      my $mode = (lstat $a)[2] // die "$a: $!";
+      my $other = (lstat $b)[2] // die "$b: $!";
+      exit 1 unless $mode == $other;
+      if (-l _) {
+        my $x = readlink($a) // die "$a: $!";
+        my $y = readlink($b) // die "$b: $!";
+        exit 1 unless $x eq $y;
+      } elsif (-d _) {
+        my @names = entries($a);
+        exit 1 unless join("\0", @names) eq join("\0", entries($b));
+        check("$a/$_", "$b/$_") for @names;
+      } elsif (-f _) {
+        my $result = compare($a, $b);
+        die "Cannot compare $a and $b" if $result < 0;
+        exit 1 if $result;
+      } else {
+        die "Unsupported file: $a";
+      }
+    }
+    check(@ARGV);
+  ' -- "$1" "$2"
 }
 
 new_managed_path() {
@@ -77,18 +102,18 @@ create_backup_set() {
   local kind=$1
   local final_path temporary_path skill target
 
-  mkdir -p -- "$backup_root"
+  mkdir -p -- "$backup_root" || return 1
   final_path=$(new_managed_path "$backup_root" "$kind")
   temporary_path="$backup_root/.${final_path##*/}.tmp-$$"
   while path_exists "$temporary_path"; do
     temporary_path="$temporary_path-x"
   done
-  mkdir -- "$temporary_path"
+  mkdir -- "$temporary_path" || return 1
 
   for skill in "${skill_names[@]}"; do
     target=$target_root/$skill
     if path_exists "$target"; then
-      copy_directory_contents "$target" "$temporary_path/$skill"
+      copy_directory_contents "$target" "$temporary_path/$skill" || return 1
       directories_equal "$target" "$temporary_path/$skill" || {
         rm -rf -- "$temporary_path"
         fail "backup verification failed for $skill"
@@ -102,9 +127,9 @@ create_backup_set() {
     printf 'kind=%s\n' "$kind"
     printf 'created_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     printf 'skills=%s\n' "${skill_names[*]}"
-  } >"$temporary_path/.dev-plan-workflow-backup"
+  } >"$temporary_path/.dev-plan-workflow-backup" || return 1
 
-  mv -- "$temporary_path" "$final_path"
+  mv -- "$temporary_path" "$final_path" || return 1
   printf '%s\n' "$final_path"
 }
 
@@ -142,7 +167,7 @@ make_transaction_directory() {
   while path_exists "$candidate"; do
     candidate="$candidate-x"
   done
-  mkdir -- "$candidate"
+  mkdir -- "$candidate" || return 1
   printf '%s\n' "$candidate"
 }
 
@@ -156,16 +181,45 @@ validate_roots() {
   assert_plain_directory_or_absent "$backup_root"
 }
 
-acquire_workflow_lock() {
-  local lock_path=$target_parent/.dev-plan-workflow.lock
-
-  command -v flock >/dev/null 2>&1 || fail 'required command not found: flock'
-  mkdir -p -- "$target_parent"
-  if [[ -L "$lock_path" || -e "$lock_path" && ! -f "$lock_path" ]]; then
-    fail "refusing to use invalid lock path: $lock_path"
+# Probe a candidate under its lock so an upgrade cannot hide all three
+# managed directories during the short interval between renames.
+detect_target() {
+  local candidate skill parent found= probe
+  if [[ -n ${DEV_PLAN_WORKFLOW_TARGET_ROOT:-} ]]; then
+    printf '%s\n' "${DEV_PLAN_WORKFLOW_TARGET_ROOT%/}"
+    return
   fi
-  exec {workflow_lock_fd}>>"$lock_path"
-  flock -x "$workflow_lock_fd"
+  for candidate in "$HOME/.agents/skills" "$HOME/.codex/skills" "${CODEX_HOME:-$HOME/.codex}/skills"; do
+    parent=$(dirname -- "$candidate") || return 1
+    assert_plain_directory_or_absent "$parent" || return 1
+    assert_plain_directory_or_absent "$candidate" || return 1
+    [[ -d "$candidate" ]] || continue
+    if [[ $1 == probe ]] && path_exists "$parent/.dev-plan-workflow.lock"; then
+      acquire_file_lock "$parent/.dev-plan-workflow.lock" || return 1
+    fi
+    for skill in "${skill_names[@]}"; do
+      if path_exists "$candidate/$skill"; then
+        probe=$(cd "$candidate" && pwd -P) || return 1
+        if [[ -n "$found" && ! "$found" -ef "$probe" ]]; then
+          fail "multiple installations: $found, $probe; specify DEV_PLAN_WORKFLOW_TARGET_ROOT"
+          return 1
+        fi
+        found=$probe
+        break
+      fi
+    done
+    exec 9>&-
+  done
+  printf '%s\n' "${found:-$HOME/.agents/skills}"
+}
+
+acquire_workflow_lock() {
+  local confirmed
+  mkdir -p -- "$target_parent"
+  acquire_file_lock "$target_parent/.dev-plan-workflow.lock"
+  confirmed=$(detect_target recheck)
+  [[ "$confirmed" == "$target_root" ]] || fail 'installation location changed while waiting'
+  printf 'target: %s\n' "$target_root"
 }
 
 validate_sources() {
@@ -202,11 +256,16 @@ initialize_paths() {
   script_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[1]}")" && pwd -P)
   repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd -P)
   source_root=$repo_root/skills
-  user_home=${HOME:?HOME must be set}
-  target_root=${DEV_PLAN_WORKFLOW_TARGET_ROOT:-$user_home/.agents/skills}
-  backup_root=${DEV_PLAN_WORKFLOW_BACKUP_ROOT:-$user_home/.agents/skill-backups/dev-plan-workflow}
+  : "${HOME:?HOME must be set}"
+  source "$source_root/implement-dev-plan/scripts/workflow-lock.sh"
+  target_root=$(detect_target probe)
   target_parent=$(dirname -- "$target_root")
-
-  [[ -n "$target_root" ]] || fail 'target root must not be empty'
-  [[ -n "$backup_root" ]] || fail 'backup root must not be empty'
+  backup_root=${DEV_PLAN_WORKFLOW_BACKUP_ROOT:-$target_parent/skill-backups/dev-plan-workflow}
+  [[ -n "$target_root" && -n "$backup_root" ]] || fail 'invalid installation paths'
+  local path
+  for path in "$source_root" "$backup_root"; do
+    if [[ "$target_root/" == "$path/"* || "$path/" == "$target_root/"* ]]; then
+      fail "overlapping skill paths: $target_root and $path"
+    fi
+  done
 }
