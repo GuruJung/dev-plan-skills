@@ -330,6 +330,16 @@ run_install "$retention_root" --check
 run_uninstall "$retention_root" >/dev/null
 run_uninstall "$retention_root"
 
+# An override cannot point the uninstaller at the checkout or through a link.
+mkdir -p "$test_root/real/prefix/skills/create-dev-plan"
+ln -s "$test_root/real" "$test_root/alias"
+if run_uninstall "$test_root/alias/prefix"; then fail 'followed linked ancestor'; fi
+assert_directory "$test_root/real/prefix/skills/create-dev-plan"
+if DEV_PLAN_WORKFLOW_TARGET_ROOT="$test_root/real/prefix/skills" \
+   DEV_PLAN_WORKFLOW_BACKUP_ROOT="$test_root/real/prefix/skills/../skills/backup" \
+   "$uninstall_script"; then fail 'accepted nested backup'; fi
+assert_directory "$test_root/real/prefix/skills/create-dev-plan"
+
 # Exercise default and partial installations without touching a real home.
 (
   unset DEV_PLAN_WORKFLOW_TARGET_ROOT DEV_PLAN_WORKFLOW_BACKUP_ROOT

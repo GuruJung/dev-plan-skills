@@ -171,14 +171,41 @@ make_transaction_directory() {
   printf '%s\n' "$candidate"
 }
 
-validate_roots() {
-  local backup_parent
-  backup_parent=$(dirname -- "$backup_root")
+# Normalize before comparing roots. Reject links even above a missing leaf.
+# /tmp and /var on macOS are system aliases for the corresponding /private paths.
+plain_root() {
+  local input=$1 part path=
+  [[ -n "$input" && "$input" != *$'\n'* ]] || return 1
+  [[ "$input" == /* ]] || input="$(pwd -P)/$input"
+  case "$OSTYPE:$input/" in
+    darwin*:/tmp/*|darwin*:/var/*) input=/private$input ;;
+  esac
+  while [[ -n "$input" ]]; do
+    part=${input%%/*}
+    if [[ "$input" == */* ]]; then input=${input#*/}; else input=; fi
+    case $part in
+      ''|.) continue ;;
+      ..) path=${path%/*}; continue ;;
+    esac
+    path=$path/$part
+    assert_plain_directory_or_absent "$path" || return 1
+  done
+  [[ -n "$path" ]] || return 1
+  printf '%s\n' "$path"
+}
 
-  assert_plain_directory_or_absent "$target_parent"
-  assert_plain_directory_or_absent "$target_root"
-  assert_plain_directory_or_absent "$backup_parent"
-  assert_plain_directory_or_absent "$backup_root"
+validate_roots() {
+  local path
+  for path in "$target_root" "$backup_root"; do
+    [[ $(plain_root "$path") == "$path" ]] || fail "unsafe installation path: $path"
+    if [[ "$source_root/" == "$path/"* || "$path/" == "$source_root/"* || "$path" -ef "$source_root" ]]; then
+      fail "installation path overlaps source: $path"
+    fi
+  done
+  if [[ "$target_root/" == "$backup_root/"* || "$backup_root/" == "$target_root/"* ||
+        "$target_root" -ef "$backup_root" ]]; then
+    fail 'overlapping target and backup directories'
+  fi
 }
 
 # Probe a candidate under its lock so an upgrade cannot hide all three
@@ -186,13 +213,12 @@ validate_roots() {
 detect_target() {
   local candidate skill parent found= probe
   if [[ -n ${DEV_PLAN_WORKFLOW_TARGET_ROOT:-} ]]; then
-    printf '%s\n' "${DEV_PLAN_WORKFLOW_TARGET_ROOT%/}"
+    plain_root "$DEV_PLAN_WORKFLOW_TARGET_ROOT"
     return
   fi
   for candidate in "$HOME/.agents/skills" "$HOME/.codex/skills" "${CODEX_HOME:-$HOME/.codex}/skills"; do
+    candidate=$(plain_root "$candidate") || return 1
     parent=$(dirname -- "$candidate") || return 1
-    assert_plain_directory_or_absent "$parent" || return 1
-    assert_plain_directory_or_absent "$candidate" || return 1
     [[ -d "$candidate" ]] || continue
     if [[ $1 == probe ]] && path_exists "$parent/.dev-plan-workflow.lock"; then
       acquire_file_lock "$parent/.dev-plan-workflow.lock" || return 1
@@ -210,7 +236,7 @@ detect_target() {
     done
     exec 9>&-
   done
-  printf '%s\n' "${found:-$HOME/.agents/skills}"
+  plain_root "${found:-$HOME/.agents/skills}"
 }
 
 acquire_workflow_lock() {
@@ -257,15 +283,10 @@ initialize_paths() {
   repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd -P)
   source_root=$repo_root/skills
   : "${HOME:?HOME must be set}"
-  source "$source_root/implement-dev-plan/scripts/workflow-lock.sh"
+  local lock_helper=$source_root/implement-dev-plan/scripts/workflow-lock.sh
+  [[ -f "$lock_helper" && ! -L "$lock_helper" ]] || fail 'missing or unsafe lock helper'
+  source "$lock_helper"
   target_root=$(detect_target probe)
   target_parent=$(dirname -- "$target_root")
-  backup_root=${DEV_PLAN_WORKFLOW_BACKUP_ROOT:-$target_parent/skill-backups/dev-plan-workflow}
-  [[ -n "$target_root" && -n "$backup_root" ]] || fail 'invalid installation paths'
-  local path
-  for path in "$source_root" "$backup_root"; do
-    if [[ "$target_root/" == "$path/"* || "$path/" == "$target_root/"* ]]; then
-      fail "overlapping skill paths: $target_root and $path"
-    fi
-  done
+  backup_root=$(plain_root "${DEV_PLAN_WORKFLOW_BACKUP_ROOT:-$target_parent/skill-backups/dev-plan-workflow}")
 }

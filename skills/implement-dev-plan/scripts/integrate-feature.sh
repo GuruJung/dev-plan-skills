@@ -177,6 +177,10 @@ current_main_branch=$(git -C "$main_root" symbolic-ref --quiet --short HEAD 2>/d
 }
 
 common_dir=$(git -C "$main_root" rev-parse --path-format=absolute --git-common-dir)
+if [[ $(git -C "$feature_root" rev-parse --path-format=absolute --git-common-dir) != "$common_dir" ]]; then
+  printf 'status=invalid-or-dirty-worktree reason=unrelated-feature-worktree\n' >&2
+  exit 22
+fi
 workflow_dir=$common_dir/dev-plan-workflow
 metadata_root=$(CDPATH= cd -- "$metadata_dir" 2>/dev/null && pwd -P) || {
   printf 'status=invalid-or-dirty-worktree reason=invalid-metadata-dir\n' >&2
@@ -502,6 +506,11 @@ if [[ "$smoke_already_complete" == false ]]; then
   done
 fi
 
+if [[ $(git -C "$main_root" symbolic-ref --quiet --short HEAD) != "$main_branch" ]] ||
+   [[ $(git -C "$main_root" rev-parse HEAD) != "$merged_sha" ]]; then
+  printf 'status=recovery-required reason=main-moved-during-smoke\n' >&2
+  exit 31
+fi
 if [[ -z "$failed_index" ]] && [[ -n "$(git -C "$main_root" status --porcelain)" ]]; then
   failed_index=dirty-main-after-smoke
 fi
@@ -537,7 +546,7 @@ if [[ -n "$failed_index" ]]; then
 fi
 
 if [[ "$smoke_already_complete" == false ]]; then
-  completion_tmp=$completion_file.tmp-$$
+  completion_tmp=$(mktemp "$completion_file.XXXXXX")
   printf '%s\n%s\n%s\n%s\n%s\n%s\n' \
     "$pre_merge_sha" "$expected_feature" "$merged_sha" "$main_root" "$feature_root" "$smoke_policy" \
     >"$completion_tmp"

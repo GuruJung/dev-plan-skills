@@ -51,7 +51,8 @@ function Get-BackupSets {
 
 try {
     [void][IO.Directory]::CreateDirectory($root)
-    foreach ($name in $vars) { [Environment]::SetEnvironmentVariable($name, $null) }
+    # PowerShell 7.5+ distinguishes an empty variable from a missing one.
+    foreach ($name in $vars) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
     $env:USERPROFILE = "$root\home"
     $env:HOME = $env:USERPROFILE
     $env:CODEX_HOME = "$root\custom"
@@ -60,7 +61,7 @@ try {
     $env:FEATURE_WORKFLOW_TARGET_ROOT = "$root\retired"
     Test-Command install -Failure
     Assert-Result (-not [IO.Directory]::Exists($default)) 'Legacy variable triggered installation'
-    $env:FEATURE_WORKFLOW_TARGET_ROOT = $null
+    Remove-Item -LiteralPath Env:FEATURE_WORKFLOW_TARGET_ROOT
     Test-Command install
     Test-Command check
     Assert-Result ([IO.File]::Exists("$default\implement-dev-plan\scripts\integrate-feature.ps1")) 'Missing default installation'
@@ -144,6 +145,9 @@ try {
     Assert-Result (@(Get-BackupSets)[-1].Name.EndsWith('-uninstall')) 'Missing removal backup'
     Write-Output 'All Windows global installation tests passed.'
 } finally {
-    foreach ($name in $vars) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+    foreach ($name in $vars) {
+        if ($null -eq $saved[$name]) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
+        else { Set-Item -LiteralPath "Env:$name" -Value $saved[$name] }
+    }
     if ([IO.Directory]::Exists($root)) { Remove-Item -LiteralPath $root -Recurse -Force }
 }
