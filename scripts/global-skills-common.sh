@@ -155,7 +155,7 @@ prune_backups() {
   )
 
   while ((${#backups[@]} > 5)); do
-    rm -rf -- "${backups[0]}"
+    rm -rf -- "${backups[0]}" || return 1
     backups=("${backups[@]:1}")
   done
 }
@@ -208,6 +208,19 @@ validate_roots() {
   fi
 }
 
+# A killed transaction can leave no installed names to discover. Retain
+# recovery data and block a fresh installation until it is resolved.
+check_interrupted_transaction() {
+  local parent=$1 stage
+  for stage in "$parent"/.dev-plan-workflow-stage-* "$parent"/.dev-plan-workflow-uninstall-*; do
+    [[ -d "$stage" && ! -L "$stage" ]] || continue
+    if path_exists "$stage/.target"; then
+      fail "interrupted installation: inspect recovery data and original target in $stage"
+      return 1
+    fi
+  done
+}
+
 # Probe a candidate under its lock so an upgrade cannot hide all three
 # managed directories during the short interval between renames.
 detect_target() {
@@ -222,6 +235,7 @@ detect_target() {
     [[ -d "$candidate" ]] || continue
     if [[ $1 == probe ]] && path_exists "$parent/.dev-plan-workflow.lock"; then
       acquire_file_lock "$parent/.dev-plan-workflow.lock" || return 1
+      check_interrupted_transaction "$parent" || return 1
     fi
     for skill in "${skill_names[@]}"; do
       if path_exists "$candidate/$skill"; then
@@ -243,6 +257,7 @@ acquire_workflow_lock() {
   local confirmed
   mkdir -p -- "$target_parent"
   acquire_file_lock "$target_parent/.dev-plan-workflow.lock"
+  check_interrupted_transaction "$target_parent"
   confirmed=$(detect_target recheck)
   [[ "$confirmed" == "$target_root" ]] || fail 'installation location changed while waiting'
   printf 'target: %s\n' "$target_root"

@@ -640,4 +640,40 @@ wait "$waiter" || result=$?
 rm "$main_root/change"
 expect_status 0 run_integration --skip-smoke
 
+# Simulate replacement after open but before lock acquisition returns.
+mkdir "$test_root/lock-tools"
+cat > "$test_root/lock-tools/flock" <<'LOCK'
+#!/usr/bin/env bash
+set -eu
+perl -MFcntl=:flock -e 'open(my $lock, ">&=9") and flock($lock, LOCK_EX) or die $!'
+if [[ "$replacement" == inode ]]; then
+  mv "$workflow/integration.lock" "$workflow/old.lock"
+  touch "$workflow/integration.lock"
+else
+  mv "$workflow" "$workflow.saved"
+  ln -s "$workflow.saved" "$workflow"
+fi
+LOCK
+chmod +x "$test_root/lock-tools/flock"
+for kind in inode link; do
+  make_integration_case "replaced-$kind"
+  PATH="$test_root/lock-tools:$PATH" workflow="$metadata_dir" replacement="$kind" \
+    expect_status 22 run_integration --skip-smoke
+  [[ -f "$temporary_dir/plan.md" && $(git -C "$main_root" rev-parse HEAD) == "$expected_main" ]] ||
+    fail 'replaced lock or metadata root affected the plan or main'
+  assert_absent "$metadata_dir/integration.pending"
+done
+
+make_repo crlf-spec
+git -C "$case_root" config core.autocrlf input
+git -C "$case_root" switch -qc "feature/$feature_id"
+metadata_dir=$case_root/.git/dev-plan-workflow
+temporary_dir=$metadata_dir/plans/$feature_id
+mkdir -p "$temporary_dir"
+printf 'one\r\ntwo\r\n' > "$temporary_dir/spec.md"
+touch "$temporary_dir/plan.md"
+"$promoter" --metadata-dir "$metadata_dir" --feature-worktree "$case_root" --feature-id "$feature_id"
+assert_absent "$temporary_dir/spec.md"
+[[ $(git -C "$case_root" show "HEAD:$relative_spec") == $'one\ntwo' ]] || fail 'wrong normalized spec'
+
 printf 'All dev plan workflow tests passed.\n'

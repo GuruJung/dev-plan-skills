@@ -149,7 +149,9 @@ else
     fail "tracked spec is neither staged nor committed: $relative_spec"
 fi
 
-git -C "$feature_root" show "HEAD:$relative_spec" | cmp -s - "$temporary_spec" ||
+# Compare the stored object after Git applies the destination's EOL policy.
+expected_blob=$(git -C "$feature_root" hash-object --path="$relative_spec" -- "$temporary_spec")
+[[ "$(git -C "$feature_root" rev-parse "HEAD:$relative_spec")" == "$expected_blob" ]] ||
   fail 'committed spec differs from temporary spec'
 [[ -z $(git -C "$feature_root" status --porcelain --untracked-files=all) ]] ||
   fail 'feature worktree is not clean after spec commit'

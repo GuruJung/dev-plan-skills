@@ -75,6 +75,16 @@ try {
     Assert-Result ([IO.File]::Exists("$custom\save-dev-plan\SKILL.md")) 'Partial CODEX_HOME installation not repaired'
     Assert-Result (-not [IO.Directory]::Exists($default)) 'Duplicate installation created'
 
+    $stage = "$root\custom\.dev-plan-workflow-stage-interrupted"
+    [void][IO.Directory]::CreateDirectory("$stage\old")
+    [IO.File]::WriteAllText("$stage\.target", $custom)
+    foreach ($skill in 'create-dev-plan','save-dev-plan','implement-dev-plan') {
+        [IO.Directory]::Move("$custom\$skill","$stage\old\$skill")
+    }
+    Test-Command install -Failure
+    Assert-Result (-not [IO.Directory]::Exists($default)) 'Ignored interrupted transaction'
+    Assert-Result ([IO.File]::Exists("$stage\old\save-dev-plan\SKILL.md")) 'Lost recovery data'
+
     $dest = "$root\other\skills"
     $backupDir = "$root\other\backup"
     $env:DEV_PLAN_WORKFLOW_TARGET_ROOT = $dest
@@ -110,6 +120,10 @@ try {
     # Fail the second promotion or removal, then compare all three previous copies.
     . "$scripts\global-skills-common.ps1"
     [IO.File]::WriteAllText($changed, 'must survive')
+    Push-Location -LiteralPath $root
+    try {
+        Assert-Result ((Resolve-SkillRoot '.\other\skills') -eq $dest) 'Ignored PowerShell working directory'
+    } finally { Pop-Location }
     $prior = Get-SkillManifest $dest
     foreach ($operation in 'install','uninstall') {
         & {
@@ -130,6 +144,13 @@ try {
         }
     }
     [void][IO.Directory]::CreateDirectory("$backupDir\20000101T000000Z-000001-install")
+    & {
+        function Remove-OldSkillBackups { throw 'injected cleanup failure' }
+        $output = @(Invoke-GlobalSkills install 3>&1)
+        Assert-Result ("$output".Contains('injected cleanup failure')) 'Missing cleanup warning'
+        Assert-Result ("$output".Contains('installed:')) 'Cleanup failure obscured committed installation'
+        Test-Command check
+    }
     foreach ($index in 1..4) {
         [IO.File]::WriteAllText($changed, "stale $index")
         Invoke-GlobalSkills install

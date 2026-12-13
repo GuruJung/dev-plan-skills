@@ -361,6 +361,18 @@ assert_directory "$test_root/real/prefix/skills/create-dev-plan"
   if "$uninstall_script"; then fail 'removed an ambiguous installation'; fi
   assert_directory "$HOME/.codex/skills/implement-dev-plan"
   assert_directory "$CODEX_HOME/skills/create-dev-plan"
+  # The last existing copy was moved to staging just before a forced exit.
+  stage=$HOME/.codex/.dev-plan-workflow-stage-interrupted
+  mkdir -p "$stage/rollback"
+  printf '%s\n' "$HOME/.codex/skills" > "$stage/.target"
+  for skill in "${skill_names[@]}"; do mv "$HOME/.codex/skills/$skill" "$stage/rollback/"; done
+  if CODEX_HOME="$HOME/.codex" "$install_script" >"$test_root/interrupted" 2>&1; then
+    fail 'ignored interrupted installation'
+  fi
+  grep -Fq "$stage" "$test_root/interrupted" || fail 'missing recovery path'
+  assert_absent "$HOME/.agents/skills/create-dev-plan"
+  for skill in "${skill_names[@]}"; do mv "$stage/rollback/$skill" "$HOME/.codex/skills/"; done
+  mv "$stage" "$test_root/recovered"
   CODEX_HOME="$HOME/.codex" "$uninstall_script"
 )
 

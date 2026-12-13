@@ -29,7 +29,8 @@ function Assert-PlainParents([string]$Path) {
 }
 
 function Resolve-SkillRoot([string]$Path) {
-    $dir = [IO.DirectoryInfo]::new($Path)
+    $native = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    $dir = [IO.DirectoryInfo]::new($native)
     if (-not $dir.Parent) { throw "Invalid root: $Path" }
     return $dir.FullName.TrimEnd('\')
 }
@@ -39,6 +40,14 @@ function Test-ManagedCopies([string]$Path) {
         if (Test-PlainDirectory "$Path\$skill") { return $true }
     }
     return $false
+}
+
+function Assert-NoInterruptedTransaction([string]$Parent) {
+    foreach ($stage in [IO.Directory]::GetDirectories($Parent, '.dev-plan-workflow-stage-*')) {
+        if ((Test-PlainDirectory $stage) -and [IO.File]::Exists("$stage\.target")) {
+            throw "Interrupted installation. Inspect recovery data and original target in $stage"
+        }
+    }
 }
 
 function Get-SkillTarget([switch]$Recheck) {
@@ -60,9 +69,12 @@ function Get-SkillTarget([switch]$Recheck) {
         # corresponding lock before falling back to another location.
         $present = Test-ManagedCopies $path
         $parent = [IO.Path]::GetDirectoryName($path)
-        if (-not $present -and -not $Recheck -and [IO.File]::Exists("$parent\.dev-plan-workflow.lock")) {
+        if (-not $Recheck -and [IO.File]::Exists("$parent\.dev-plan-workflow.lock")) {
             $probe = Open-SkillLock $parent
-            try { $present = Test-ManagedCopies $path } finally { $probe.Dispose() }
+            try {
+                Assert-NoInterruptedTransaction $parent
+                $present = Test-ManagedCopies $path
+            } finally { $probe.Dispose() }
         }
         if ($present) { $found += $path }
     }
@@ -229,6 +241,7 @@ function Invoke-SkillTransaction($Mode, $Target, $Backup) {
                 Copy-VerifiedSkill "$sourceRoot\$skill" "$stage\$skill" $source[$skill]
             }
         }
+        [IO.File]::WriteAllText("$stage\.target", $Target)
         if ($existing.Count) { New-SkillBackup $Mode $Target $Backup $existing }
         foreach ($skill in $skillNames) {
             if ($existing.ContainsKey($skill)) {
@@ -256,9 +269,14 @@ function Invoke-SkillTransaction($Mode, $Target, $Backup) {
         $keep = $false
         throw $reason
     } finally {
-        if (-not $keep) { Remove-Item -LiteralPath $stage -Recurse -Force }
+        if (-not $keep) {
+            try { Remove-Item -LiteralPath $stage -Recurse -Force }
+            catch { Write-Warning "Transaction cleanup failed at $stage. $_" }
+        }
     }
-    Remove-OldSkillBackups $Backup
+    # Nothing below can undo a committed installation or removal.
+    try { Remove-OldSkillBackups $Backup }
+    catch { Write-Warning "Backup cleanup failed at $Backup. $_" }
     if ($Mode -eq 'install') { return 'installed: all global skill copies are current' }
     return 'removed: global workflow skill copies'
 }
@@ -289,6 +307,7 @@ function Invoke-GlobalSkills([ValidateSet('install','check','uninstall')]$Mode) 
     try {
         Assert-PlainParents $target
         Assert-PlainParents $backup
+        Assert-NoInterruptedTransaction $parent
         if ($target -ne (Get-SkillTarget -Recheck)) { throw 'Installation location changed while waiting for lock' }
         Write-Output "target: $target"
         Invoke-SkillTransaction $Mode $target $backup

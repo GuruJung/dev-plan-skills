@@ -92,6 +92,7 @@ cleanup_transaction() {
 }
 trap cleanup_transaction EXIT
 
+printf '%s\n' "$target_root" >"$transaction_dir/.target"
 move_failed=false
 for skill in "${skill_names[@]}"; do
   target=$target_root/$skill
@@ -116,9 +117,10 @@ if [[ "$move_failed" == true ]]; then
   fail 'uninstall failed; the previous workflow installation was restored'
 fi
 
-rm -rf -- "$transaction_dir"
+# The new state is committed. A cleanup warning must not trigger rollback.
 transaction_finished=true
 trap - EXIT
-prune_backups
+rm -rf -- "$transaction_dir" || printf 'warning: inspect transaction data at %s\n' "$transaction_dir" >&2
+prune_backups || printf 'warning: backup cleanup failed in %s\n' "$backup_root" >&2
 printf 'removed: global workflow skill copies\n'
 printf 'backup: %s\n' "$backup_path"

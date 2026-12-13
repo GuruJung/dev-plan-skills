@@ -198,6 +198,11 @@ completion_file=$feature_metadata_dir/integration.complete
 pending_file=$workflow_dir/integration.pending
 lock_file=$workflow_dir/integration.lock
 validate_metadata() {
+  if [[ -L "$workflow_dir" || ! -d "$workflow_dir" ]] ||
+     [[ $(cd "$metadata_dir" && pwd -P) != "$workflow_dir" ]]; then
+    printf 'status=invalid-or-dirty-worktree reason=changed-metadata-root\n' >&2
+    exit 22
+  fi
   [[ -d "$plans_dir" && ! -L "$plans_dir" ]] || {
     printf 'status=invalid-or-dirty-worktree reason=invalid-plans-dir\n' >&2
     exit 22
@@ -265,7 +270,10 @@ if [[ ! -f "$pending_file" ]]; then
   fi
 fi
 
-acquire_file_lock "$lock_file" || die_usage "cannot lock integration"
+acquire_file_lock "$lock_file" || {
+  printf 'status=invalid-or-dirty-worktree reason=cannot-lock-integration\n' >&2
+  exit 22
+}
 validate_metadata
 
 current_main_branch=$(git -C "$main_root" symbolic-ref --quiet --short HEAD 2>/dev/null || true)
@@ -545,6 +553,7 @@ if [[ -n "$failed_index" ]]; then
   exit 30
 fi
 
+validate_metadata
 if [[ "$smoke_already_complete" == false ]]; then
   completion_tmp=$(mktemp "$completion_file.XXXXXX")
   printf '%s\n%s\n%s\n%s\n%s\n%s\n' \
