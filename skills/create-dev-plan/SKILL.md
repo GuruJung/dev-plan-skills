@@ -7,6 +7,8 @@ description: Interview the user and produce a standard or native-goal-loop devel
 
 Use the user's current conversation language for questions, status, and prose artifacts unless the user explicitly requests another language. Preserve commands, identifiers, paths, enum values, and YAML or JSON keys exactly.
 
+Specify eval and smoke commands for the actual environment. Use Bash on Linux and macOS and PowerShell on Windows. Do not assume Git Bash or WSL on Windows.
+
 ## Require Plan mode
 
 If Plan mode is not active, ask the user to switch to Plan mode and invoke `$create-dev-plan` again. Stop without changing repository state.

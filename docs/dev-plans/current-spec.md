@@ -121,3 +121,15 @@
 [`20260920-expand-implementation-delegation`](specs/20260920-expand-implementation-delegation/spec.md),
 [`20261105-incremental-validation-resource-isolation`](specs/20261105-incremental-validation-resource-isolation/spec.md),
 [`20261106-revalidate-latest-main-intent`](specs/20261106-revalidate-latest-main-intent/spec.md)이다.
+
+## 실행 환경과 전역 설치
+
+- Linux와 macOS는 Bash를 사용한다. macOS에서는 기본 Bash 3.2, Git, 시스템 Perl로
+  실행한다. Windows에서는 Git과 Windows PowerShell 5.1 또는 PowerShell 7로 직접 실행한다.
+- 세 환경에서 명세 승격, 통합, 배타 잠금과 실패 복구의 안전성을 동일하게 유지하고
+  GitHub Actions로 각 운영체제의 동작을 검증한다.
+- 에이전트는 전역 설치·갱신·검사·제거에 저장소의 공식 스크립트를 사용한다. 지정한
+  위치가 없으면 기존 설치 위치를 유지한다. 여러 위치가 발견되면 사용자가 대상을
+  선택하고, 첫 설치에는 `~/.agents/skills/`를 사용한다. 다른 스킬과 사용자 파일을 보존한다.
+
+결정 근거는 [운영체제 호환성과 표준 설치](specs/20261213-cross-platform-dev-plan-workflow/spec.md)에 있다.

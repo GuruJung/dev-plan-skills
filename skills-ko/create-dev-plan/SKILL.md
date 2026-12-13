@@ -7,6 +7,8 @@ description: 지속 기능 명세와 로컬 구현 계획을 분리한 표준 �
 
 사용자가 다른 언어를 명시적으로 요청하지 않는 한 질문, 상태 안내, 서술형 산출물에는 사용자의 현재 대화 언어를 사용하세요. 명령, 식별자, 경로, enum 값, YAML/JSON 키는 원형을 유지하세요.
 
+실제 실행 환경에 맞는 eval 및 smoke 명령을 명시하세요. Linux와 macOS에서는 Bash, Windows에서는 PowerShell을 사용하고 Windows에 Git Bash나 WSL이 있다고 가정하지 마세요.
+
 ## Plan 모드 요구
 
 Plan 모드가 활성화되어 있지 않으면 사용자에게 Plan 모드로 전환한 뒤 `$create-dev-plan`을 다시 호출하도록 요청하세요. 저장소 상태를 변경하지 말고 중단하세요.

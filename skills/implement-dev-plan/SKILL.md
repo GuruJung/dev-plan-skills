@@ -9,6 +9,8 @@ Keep responsibility for the overall implementation and final result in the main 
 
 Use the user's current conversation language for questions, status, and prose artifacts unless another language is requested. Preserve commands, identifiers, paths, enum values, and YAML or JSON keys exactly.
 
+On Linux and macOS run the .sh commands below with Bash. On Windows run the corresponding PowerShell commands below directly. Resolve absolute helper paths relative to this SKILL.md directory and do not rely on Git Bash or WSL. Reject reparse points including junctions during path validation and check every helper exit code.
+
 ## Resolve the feature
 
 Run only when either condition is true:
@@ -64,6 +66,10 @@ scripts/promote-spec.sh \
   --metadata-dir <git-common-dir>/dev-plan-workflow \
   --feature-worktree <feature-path> \
   --feature-id <id>
+```
+
+```powershell
+& "$SkillDir/scripts/promote-spec.ps1" -MetadataDir $MetadataDir -FeatureWorktree $FeatureWorktree -FeatureId $FeatureId
 ```
 
 The helper verifies that every path component through Git common metadata and `plans/<id>` is a plain directory. It atomically copies temporary `spec.md` to the contract path `docs/dev-plans/specs/<id>/spec.md`, stages only that path, and creates commit `docs(spec): add <id>`. After verifying the commit and clean worktree, it removes only temporary spec and retains local `plan.md`. It preserves all artifacts and stops for another change, a conflicting destination, a symlink, a missing local plan, or commit failure.
@@ -182,6 +188,12 @@ scripts/integrate-feature.sh \
   --main-branch main \
   --smoke '<command>' [--smoke '<command>' ...]
 ```
+
+```powershell
+& "$SkillDir/scripts/integrate-feature.ps1" -MetadataDir $MetadataDir -FeatureId $FeatureId -MainWorktree $MainWorktree -FeatureWorktree $FeatureWorktree -ExpectedMain $ExpectedMain -ExpectedFeature $ExpectedFeature -FeatureTitle $FeatureTitle -MainBranch main -Smoke $SmokeCommands
+```
+
+On Windows pass an array of PowerShell command strings with `-Smoke`. For skipped smoke use `-SkipSmoke` instead. Recover with `-RecoverPending finish` or `-RecoverPending rollback`. Legacy `-RecoverPending smoke` is also valid for required smoke. The same exit codes and recovery policy apply to both environments.
 
 Pass `--smoke` to the `integrate-feature.sh` call above only for `smoke_required: true`. When the finalized plan says `false`, replace that call's `--smoke` arguments with `--skip-smoke`. Do not combine them.
 

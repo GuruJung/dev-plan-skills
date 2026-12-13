@@ -14,7 +14,14 @@ Dev Plan Skills는 사용자와 함께 확정한 개발 계획을 구현·검증
 
 ## 설치
 
-저장소를 clone하고 세 스킬을 전역으로 설치한 뒤 설치 상태를 검사한다.
+Codex에 "이 저장소의 dev-plan 스킬 세 개를 설치하고 확인해 줘"라고 요청할 수 있다.
+직접 설치할 때는 아래에서 환경에 맞는 명령을 선택한다. 모든 환경에 Git이 필요하다.
+
+| 운영체제 | 실행 환경 |
+|---|---|
+| Linux | Bash와 flock 또는 Perl |
+| macOS | 기본 Bash 3.2와 시스템 Perl. Homebrew 불필요 |
+| Windows | Windows PowerShell 5.1 또는 PowerShell 7. Git Bash와 WSL 불필요 |
 
 ```bash
 git clone https://github.com/GuruJung/dev-plan-skills.git
@@ -23,9 +30,18 @@ scripts/install-global-skills.sh
 scripts/install-global-skills.sh --check
 ```
 
-설치 스크립트는 `skills/` 아래의 영문 스킬을 `~/.agents/skills/` 아래의 독립된
-디렉터리로 복사한다. Codex가 설치된 스킬을 인식하지 못하면 새 세션을 시작한다.
-저장소를 갱신하거나 이동한 뒤에는 설치 스크립트를 다시 실행한다.
+```powershell
+git clone https://github.com/GuruJung/dev-plan-skills.git
+cd dev-plan-skills
+.\scripts\install-global-skills.ps1
+.\scripts\install-global-skills.ps1 -Check
+```
+
+설치 스크립트는 `skills/`의 영문 스킬을 독립된 디렉터리로 복사한다.
+`DEV_PLAN_WORKFLOW_TARGET_ROOT`로 위치를 지정할 수 있다. 지정하지 않으면
+`$CODEX_HOME/skills/`, `~/.codex/skills/`, `~/.agents/skills/`에서 기존 설치본을 찾는다.
+여러 곳에 설치되어 있으면 대상을 지정해야 한다. 첫 설치의 기본값은 `~/.agents/skills/`이다.
+갱신이나 이동 후 설치 스크립트를 다시 실행한다. Codex가 스킬을 인식하지 못하면 새 세션을 시작한다.
 
 ## 빠른 시작
 
@@ -112,10 +128,19 @@ scripts/install-global-skills.sh
 scripts/install-global-skills.sh --check
 ```
 
+```powershell
+.\scripts\install-global-skills.ps1
+.\scripts\install-global-skills.ps1 -Check
+```
+
 ### 제거
 
 ```bash
 scripts/uninstall-global-skills.sh
+```
+
+```powershell
+.\scripts\uninstall-global-skills.ps1
 ```
 
 제거 스크립트는 현재 설치본을 백업하고 관리 대상 세 스킬을 함께 제거한다. 설치된 스킬이
@@ -123,27 +148,16 @@ scripts/uninstall-global-skills.sh
 
 ### 백업 복원
 
-설치와 제거 백업은 `~/.agents/skill-backups/dev-plan-workflow/` 아래에 워크플로 전체
-단위로 저장된다. 수동으로 복원하기 전에 모든 관리 대상 경로가 없는지 확인한다.
+설치·제거 시 출력한 `backup:` 경로에서 원하는 백업 세트를 선택한다. 백업 기본 위치는
+`target:` 경로의 상위 디렉터리 아래 `skill-backups/dev-plan-workflow/`이다.
+`DEV_PLAN_WORKFLOW_BACKUP_ROOT`로 변경할 수 있다. 첫 설치처럼 이전 설치본이 없으면
+백업을 만들지 않는다.
 
-```bash
-test ! -e "$HOME/.agents/skills/create-dev-plan"
-test ! -e "$HOME/.agents/skills/save-dev-plan"
-test ! -e "$HOME/.agents/skills/implement-dev-plan"
-```
-
-복원할 `<backup-set>`을 선택하고 존재하는 각 스킬을 복사한 뒤 백업과 일치하는지 확인한다.
-
-```bash
-for skill in create-dev-plan save-dev-plan implement-dev-plan; do
-  if test -d "$HOME/.agents/skill-backups/dev-plan-workflow/<backup-set>/$skill"; then
-    cp -a "$HOME/.agents/skill-backups/dev-plan-workflow/<backup-set>/$skill" \
-      "$HOME/.agents/skills/$skill"
-    diff -qr "$HOME/.agents/skill-backups/dev-plan-workflow/<backup-set>/$skill" \
-      "$HOME/.agents/skills/$skill"
-  fi
-done
-```
+수동 복원 시 다른 설치·제거 작업을 중지하고 대상에 세 스킬 이름이 모두 없는지 확인한다.
+링크나 junction이 있으면 중단한다. 선택한 백업에서 존재하는 관리 대상 스킬 디렉터리를
+원래 위치로 복사한다. Linux와 macOS에서는 `cp -a`, Windows에서는
+`Copy-Item -LiteralPath`와 `-Recurse -Force`를 사용한다. 백업과 복원본의 상대 경로,
+파일 내용과 해당 환경의 권한을 비교한다.
 
 복원한 스킬을 Codex가 인식하지 못하면 새 세션을 시작한다. 복원본이 현재 저장소보다 오래된
 버전이면 다음 설치 때 다시 백업된 뒤 현재 저장소 버전으로 교체된다.

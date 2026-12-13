@@ -15,3 +15,14 @@
 - After completing the translation and comparing both documents, run `scripts/record-skill-sync.sh`, then pass `scripts/check-skill-sync.sh` and the related tests. Recording checksums does not replace translation.
 - Do not edit or delete `skills-ko/.sync-state.sha256` directly. If the state is damaged, restore it from Git and record it again.
 - Do not edit globally installed copies directly. Change the repository sources, verify and integrate them, and then update the installed copies with the installation script.
+
+# Managing global skills
+
+For installation, updates, checks and removal, inspect existing managed copies
+under `$CODEX_HOME/skills`, `~/.codex/skills` and `~/.agents/skills`. Use an
+explicit target when given. Ask which location to manage if several exist.
+Use the repository's `scripts/install-global-skills` or `scripts/uninstall-global-skills`
+with `.sh` on Linux/macOS and `.ps1` in Windows PowerShell. Verify installs
+with `--check` or `-Check` and removals by checking that all three managed
+names are absent. Report the target, changes and backup location. If a script
+fails, diagnose it without bypassing checks or manually editing installed copies.
