@@ -9,6 +9,8 @@ Save one finalized feature's tracked spec and local plan. An explicit `$save-dev
 
 Use the user's current conversation language for questions, status, and prose artifacts unless another language is requested. Preserve commands, identifiers, paths, enum values, and YAML or JSON keys exactly.
 
+Use native path APIs. On Windows preserve drive paths and spaces and reject reparse points including junctions. Persist files as UTF-8 without a BOM and with LF endings.
+
 ## Check the handoff
 
 If Plan mode is active, ask the user to switch to Default mode and invoke `$save-dev-plan` again. Do not write files.

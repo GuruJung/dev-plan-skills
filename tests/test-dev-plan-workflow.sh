@@ -22,6 +22,7 @@ script_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd -P)
 promoter=$repo_root/skills/implement-dev-plan/scripts/promote-spec.sh
 integrator=$repo_root/skills/implement-dev-plan/scripts/integrate-feature.sh
+TMPDIR=$(cd "${TMPDIR:-/tmp}" && pwd -P)
 test_root=$(mktemp -d "${TMPDIR:-/tmp}/dev plan workflow tests.XXXXXX")
 
 cleanup() {
@@ -44,7 +45,7 @@ make_repo() {
 }
 
 # Promotion commits only the feature spec, removes temporary spec, retains local plan, and is idempotent.
-make_repo promotion
+make_repo "명세 promotion"
 feature_id=20260830-example
 git -C "$case_root" switch -qc "feature/$feature_id"
 metadata_dir=$case_root/.git/dev-plan-workflow
@@ -52,7 +53,7 @@ temporary_dir=$metadata_dir/plans/$feature_id
 mkdir -p -- "$temporary_dir"
 printf '# Durable feature spec\n' >"$temporary_dir/spec.md"
 printf '# Local implementation plan\n' >"$temporary_dir/plan.md"
-$promoter \
+"$promoter" \
   --metadata-dir "$metadata_dir" \
   --feature-worktree "$case_root" \
   --feature-id "$feature_id" >/dev/null
@@ -64,12 +65,11 @@ grep -Fq '# Durable feature spec' "$case_root/$relative_spec" ||
   fail 'tracked spec content is missing'
 [[ $(git -C "$case_root" log -1 --format=%s) == "docs(spec): add $feature_id" ]] ||
   fail 'promotion used the wrong commit message'
-mapfile -t committed_paths < <(git -C "$case_root" diff-tree --no-commit-id --name-only -r HEAD)
-[[ ${#committed_paths[@]} == 1 && ${committed_paths[0]} == "$relative_spec" ]] ||
+[[ $(git -C "$case_root" diff-tree --no-commit-id --name-only -r HEAD) == "$relative_spec" ]] ||
   fail 'promotion commit contains paths other than the spec'
 [[ -z $(git -C "$case_root" status --porcelain --untracked-files=all) ]] ||
   fail 'promotion did not leave a clean worktree'
-$promoter \
+"$promoter" \
   --metadata-dir "$metadata_dir" \
   --feature-worktree "$case_root" \
   --feature-id "$feature_id" >/dev/null
@@ -173,7 +173,7 @@ make_integration_case() {
 
 # Successful integration removes the local plan only after smoke passes.
 make_integration_case integration-success
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -204,12 +204,13 @@ assert_absent "$temporary_dir/plan.md"
 assert_absent "$metadata_dir/integration.pending"
 [[ -f "$temporary_dir/integration.complete" && ! -L "$temporary_dir/integration.complete" ]] ||
   fail 'successful integration did not retain a plain completion marker'
-mapfile -t completion_values <"$temporary_dir/integration.complete"
+completion_values=()
+while IFS= read -r field; do completion_values+=("$field"); done <"$temporary_dir/integration.complete"
 [[ ${#completion_values[@]} == 6 && ${completion_values[0]} == "$expected_main" &&
    ${completion_values[1]} == "$expected_feature" &&
    ${completion_values[2]} == "$integrated_head" && ${completion_values[5]} == required ]] ||
   fail 'successful integration wrote an invalid completion marker'
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -224,7 +225,7 @@ rm -- "$temporary_dir/integration.complete"
 # Smoke rollback restores main and preserves the local plan.
 make_integration_case integration-rollback
 set +e
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -248,7 +249,7 @@ make_integration_case integration-feature-moved-during-smoke
 printf -v change_feature_smoke 'git -C %q commit --allow-empty -qm %q' \
   "$feature_root" 'Concurrent feature change'
 set +e
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -277,7 +278,7 @@ squash_head=$(git -C "$main_root" commit-tree "$feature_tree" \
 printf '%s\n%s\n%s\n%s\n%s\n' \
   "$expected_main" "$expected_feature" "$squash_head" "$main_root" "$feature_root" \
   >"$metadata_dir/integration.pending"
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -303,7 +304,7 @@ printf '%s\n%s\n%s\n%s\n%s\n' \
   "$expected_main" "$expected_feature" "$squash_head" "$main_root" "$feature_root" \
   >"$metadata_dir/integration.pending"
 set +e
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -334,7 +335,7 @@ if git -C "$main_root" cat-file -e "$squash_head^{commit}" 2>/dev/null; then
   fail 'prune retained the unreferenced squash commit used by the rollback test'
 fi
 set +e
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -359,7 +360,7 @@ git -C "$main_root" config gpg.program /bin/false
 git -C "$main_root" config merge.verifySignatures true
 signing_output=$test_root/integration-signing-policy.output
 set +e
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -386,7 +387,7 @@ printf '%s\n%s\n%s\n%s\n' \
   "$expected_main" "$expected_feature" "$main_root" "$feature_root" \
   >"$metadata_dir/integration.pending"
 set +e
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -413,7 +414,7 @@ printf '%s\n%s\n%s\n%s\n' \
   "$expected_main" "$expected_feature" "$main_root" "$feature_root" \
   >"$temporary_dir/integration.complete"
 set +e
-$integrator \
+"$integrator" \
   --metadata-dir "$metadata_dir" \
   --feature-id "$feature_id" \
   --main-worktree "$main_root" \
@@ -500,7 +501,8 @@ integrated_head=$(git -C "$main_root" rev-parse HEAD)
   fail 'skipped smoke changed feature HEAD'
 assert_absent "$temporary_dir/plan.md"
 assert_absent "$metadata_dir/integration.pending"
-mapfile -t completed <"$temporary_dir/integration.complete"
+completed=()
+while IFS= read -r field; do completed+=("$field"); done <"$temporary_dir/integration.complete"
 [[ ${#completed[@]} == 6 && ${completed[5]} == skipped ]] ||
   fail 'skipped smoke did not persist its policy'
 expect_status 31 run_integration --smoke true
@@ -603,5 +605,75 @@ for condition in dirty-main dirty-feature stale-main stale-feature signing symli
   assert_absent "$metadata_dir/integration.pending"
   assert_absent "$temporary_dir/integration.complete"
 done
+
+make_integration_case integration-crlf
+prepare_pending required
+perl -pe 's/\n/\r\n/ unless eof; s/\n// if eof' "$metadata_dir/integration.pending" >"$test_root/crlf"
+mv "$test_root/crlf" "$metadata_dir/integration.pending"
+expect_status 0 run_integration --recover-pending finish --smoke true
+
+# Killing the owning process must release the lock without removing its inode.
+make_integration_case lock-recovery
+(
+  source "$(dirname "$integrator")/workflow-lock.sh"
+  acquire_file_lock "$metadata_dir/integration.lock"
+  touch "$test_root/locked"
+  exec sleep 20
+) &
+holder=$!
+for ((attempt=0; attempt<100; attempt++)); do
+  [[ ! -e "$test_root/locked" ]] || break
+  sleep 0.05
+done
+[[ -e "$test_root/locked" ]] || fail 'lock holder failed'
+run_integration --skip-smoke >"$test_root/waiter" 2>&1 &
+waiter=$!
+sleep 0.5
+kill -0 "$waiter" || fail 'integration did not wait for the lock'
+touch "$main_root/change"
+kill -KILL "$holder"
+wait "$holder" 2>/dev/null || true
+result=0
+wait "$waiter" || result=$?
+[[ "$result" == 22 && $(git -C "$main_root" rev-parse HEAD) == "$expected_main" ]] ||
+  fail 'integration did not recheck the locked worktree'
+rm "$main_root/change"
+expect_status 0 run_integration --skip-smoke
+
+# Simulate replacement after open but before lock acquisition returns.
+mkdir "$test_root/lock-tools"
+cat > "$test_root/lock-tools/flock" <<'LOCK'
+#!/usr/bin/env bash
+set -eu
+perl -MFcntl=:flock -e 'open(my $lock, ">&=9") and flock($lock, LOCK_EX) or die $!'
+if [[ "$replacement" == inode ]]; then
+  mv "$workflow/integration.lock" "$workflow/old.lock"
+  touch "$workflow/integration.lock"
+else
+  mv "$workflow" "$workflow.saved"
+  ln -s "$workflow.saved" "$workflow"
+fi
+LOCK
+chmod +x "$test_root/lock-tools/flock"
+for kind in inode link; do
+  make_integration_case "replaced-$kind"
+  PATH="$test_root/lock-tools:$PATH" workflow="$metadata_dir" replacement="$kind" \
+    expect_status 22 run_integration --skip-smoke
+  [[ -f "$temporary_dir/plan.md" && $(git -C "$main_root" rev-parse HEAD) == "$expected_main" ]] ||
+    fail 'replaced lock or metadata root affected the plan or main'
+  assert_absent "$metadata_dir/integration.pending"
+done
+
+make_repo crlf-spec
+git -C "$case_root" config core.autocrlf input
+git -C "$case_root" switch -qc "feature/$feature_id"
+metadata_dir=$case_root/.git/dev-plan-workflow
+temporary_dir=$metadata_dir/plans/$feature_id
+mkdir -p "$temporary_dir"
+printf 'one\r\ntwo\r\n' > "$temporary_dir/spec.md"
+touch "$temporary_dir/plan.md"
+"$promoter" --metadata-dir "$metadata_dir" --feature-worktree "$case_root" --feature-id "$feature_id"
+assert_absent "$temporary_dir/spec.md"
+[[ $(git -C "$case_root" show "HEAD:$relative_spec") == $'one\ntwo' ]] || fail 'wrong normalized spec'
 
 printf 'All dev plan workflow tests passed.\n'

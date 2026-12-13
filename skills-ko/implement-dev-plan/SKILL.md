@@ -9,6 +9,8 @@ description: 저장된 신규 형식의 지속 기능 명세와 로컬 구현 �
 
 사용자가 다른 언어를 요청하지 않는 한 질문, 상태 안내와 서술형 산출물에는 현재 대화 언어를 사용하세요. 명령, 식별자, 경로, enum 값과 YAML/JSON 키는 원형을 유지하세요.
 
+Linux와 macOS에서는 Bash로 아래 .sh 명령을 실행하세요. Windows에서는 아래 대응 명령을 PowerShell로 직접 실행하세요. 이 SKILL.md의 디렉터리를 기준으로 helper의 절대 경로를 구하고 Git Bash와 WSL에 의존하지 마세요. 경로 검증에서 junction을 포함한 reparse point를 거부하고 모든 helper의 종료 코드를 검사하세요.
+
 ## 기능 확인
 
 다음 중 하나일 때만 실행하세요.
@@ -64,6 +66,10 @@ scripts/promote-spec.sh \
   --metadata-dir <git-common-dir>/dev-plan-workflow \
   --feature-worktree <feature-path> \
   --feature-id <id>
+```
+
+```powershell
+& "$SkillDir/scripts/promote-spec.ps1" -MetadataDir $MetadataDir -FeatureWorktree $FeatureWorktree -FeatureId $FeatureId
 ```
 
 helper는 Git 공용 metadata와 `plans/<id>`까지 모든 경로 구성요소가 plain directory인지 검증합니다. 임시 `spec.md`를 state의 `docs/dev-plans/specs/<id>/spec.md` 계약 경로로 원자적으로 복사하고, 그 경로만 stage해 `docs(spec): add <id>` commit을 만듭니다. commit과 clean worktree를 검증한 뒤 임시 spec만 제거하고 local `plan.md`는 보존합니다. 다른 change, 충돌 destination, symlink, 누락된 local plan 또는 commit 실패에는 어느 산출물도 덮어쓰거나 삭제하지 않습니다.
@@ -182,6 +188,12 @@ scripts/integrate-feature.sh \
   --main-branch main \
   --smoke '<command>' [--smoke '<command>' ...]
 ```
+
+```powershell
+& "$SkillDir/scripts/integrate-feature.ps1" -MetadataDir $MetadataDir -FeatureId $FeatureId -MainWorktree $MainWorktree -FeatureWorktree $FeatureWorktree -ExpectedMain $ExpectedMain -ExpectedFeature $ExpectedFeature -FeatureTitle $FeatureTitle -MainBranch main -Smoke $SmokeCommands
+```
+
+Windows에서는 PowerShell 명령 문자열 배열을 `-Smoke`로 전달하세요. smoke 생략 시에는 대신 `-SkipSmoke`를 사용하세요. 복구에는 `-RecoverPending finish` 또는 `-RecoverPending rollback`을 사용하고 기존 필수 smoke 복구에는 `-RecoverPending smoke`도 허용합니다. 종료 코드와 복구 정책은 두 환경에 동일하게 적용됩니다.
 
 위 `integrate-feature.sh` 호출에 `--smoke`를 전달하는 것은 `smoke_required: true`일 때뿐입니다. 확정 계획이 `false`이면 해당 호출의 `--smoke` 인자들을 `--skip-smoke`로 대체하세요. 둘을 함께 전달하지 마세요.
 

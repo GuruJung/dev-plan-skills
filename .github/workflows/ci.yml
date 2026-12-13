@@ -25,6 +25,67 @@ jobs:
           bash tests/test-skill-sync.sh
           bash tests/test-global-skills-install.sh
           bash tests/test-dev-plan-workflow.sh
+          bash tests/smoke-dev-plan-workflow.sh
+
+  compatibility:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux fallback
+            os: ubuntu-latest
+            shell: bash
+          - name: macOS
+            os: macos-latest
+            shell: bash
+          - name: Windows PowerShell
+            os: windows-latest
+            shell: powershell
+            major: 5
+          - name: Windows pwsh
+            os: windows-latest
+            shell: pwsh
+            major: 7
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test system Bash and Perl locking
+        if: runner.os != 'Windows'
+        shell: /bin/bash -eo pipefail {0}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+            [[ "$BASH_VERSION" == 3.2.* ]]
+            /bin/bash tests/test-readme-sync.sh
+          else
+            # Give all descendants a private PATH without util-linux flock.
+            mkdir "$RUNNER_TEMP/tools"
+            for tool in /usr/bin/*; do
+              [[ ${tool##*/} == flock ]] || ln -s "$tool" "$RUNNER_TEMP/tools/"
+            done
+            export PATH="$RUNNER_TEMP/tools"
+          fi
+          if command -v flock; then exit 1; fi
+          /bin/bash tests/test-global-skills-install.sh
+          /bin/bash tests/test-dev-plan-workflow.sh
+          /bin/bash tests/smoke-dev-plan-workflow.sh
+      - name: Test native PowerShell with Git
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $engine = (Get-Command '${{ matrix.shell }}.exe').Source
+          & $engine -NoProfile -Command '$PSVersionTable.PSVersion; if ($PSVersionTable.PSVersion.Major -ne ${{ matrix.major }}) { exit 1 }'
+          if ($LASTEXITCODE) { throw 'Unexpected PowerShell version' }
+          $gitDir = Split-Path (Get-Command git.exe).Source
+          $env:PATH = "$gitDir;$PSHOME;$env:SystemRoot\System32;$env:SystemRoot"
+          foreach ($suite in 'test-dev-plan-workflow', 'test-global-skills-install', 'smoke-dev-plan-workflow') {
+            & $engine -NoProfile -File ".\tests\$suite.ps1"
+            if ($LASTEXITCODE -ne 0) { throw "$suite failed ($LASTEXITCODE)" }
+          }
 
   secret-scan:
     name: Secret scan

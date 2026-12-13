@@ -149,7 +149,7 @@ smoke_status=passed
 [[ "$smoke_policy" != skipped ]] || smoke_status=skipped
 
 command -v git >/dev/null || die_usage "git is required"
-command -v flock >/dev/null || die_usage "flock is required"
+source "$(dirname -- "${BASH_SOURCE[0]}")/workflow-lock.sh"
 
 resolve_root() {
   git -C "$1" rev-parse --path-format=absolute --show-toplevel 2>/dev/null
@@ -177,6 +177,10 @@ current_main_branch=$(git -C "$main_root" symbolic-ref --quiet --short HEAD 2>/d
 }
 
 common_dir=$(git -C "$main_root" rev-parse --path-format=absolute --git-common-dir)
+if [[ $(git -C "$feature_root" rev-parse --path-format=absolute --git-common-dir) != "$common_dir" ]]; then
+  printf 'status=invalid-or-dirty-worktree reason=unrelated-feature-worktree\n' >&2
+  exit 22
+fi
 workflow_dir=$common_dir/dev-plan-workflow
 metadata_root=$(CDPATH= cd -- "$metadata_dir" 2>/dev/null && pwd -P) || {
   printf 'status=invalid-or-dirty-worktree reason=invalid-metadata-dir\n' >&2
@@ -193,39 +197,49 @@ feature_metadata_dir=$plans_dir/$feature_id
 completion_file=$feature_metadata_dir/integration.complete
 pending_file=$workflow_dir/integration.pending
 lock_file=$workflow_dir/integration.lock
-[[ -d "$plans_dir" && ! -L "$plans_dir" ]] || {
-  printf 'status=invalid-or-dirty-worktree reason=invalid-plans-dir\n' >&2
-  exit 22
+validate_metadata() {
+  if [[ -L "$workflow_dir" || ! -d "$workflow_dir" ]] ||
+     [[ $(cd "$metadata_dir" && pwd -P) != "$workflow_dir" ]]; then
+    printf 'status=invalid-or-dirty-worktree reason=changed-metadata-root\n' >&2
+    exit 22
+  fi
+  [[ -d "$plans_dir" && ! -L "$plans_dir" ]] || {
+    printf 'status=invalid-or-dirty-worktree reason=invalid-plans-dir\n' >&2
+    exit 22
+  }
+  [[ -d "$feature_metadata_dir" && ! -L "$feature_metadata_dir" ]] || {
+    printf 'status=invalid-or-dirty-worktree reason=invalid-feature-metadata-dir\n' >&2
+    exit 22
+  }
+  if [[ -L "$completion_file" || -e "$completion_file" && ! -f "$completion_file" ]]; then
+    printf 'status=invalid-or-dirty-worktree reason=invalid-completion-marker\n' >&2
+    exit 22
+  fi
+  if [[ -L "$pending_file" || -e "$pending_file" && ! -f "$pending_file" ]]; then
+    printf 'status=invalid-or-dirty-worktree reason=invalid-pending-marker\n' >&2
+    exit 22
+  fi
+  if [[ -L "$lock_file" || -e "$lock_file" && ! -f "$lock_file" ]]; then
+    printf 'status=invalid-or-dirty-worktree reason=invalid-lock-file\n' >&2
+    exit 22
+  fi
+  if [[ -L "$local_plan" || -e "$local_plan" && ! -f "$local_plan" ]]; then
+    die_usage "local plan must be a plain file"
+  fi
+  if [[ ! -f "$local_plan" && ! -f "$completion_file" ]]; then
+    die_usage "local plan must be a plain file"
+  fi
 }
-[[ -d "$feature_metadata_dir" && ! -L "$feature_metadata_dir" ]] || {
-  printf 'status=invalid-or-dirty-worktree reason=invalid-feature-metadata-dir\n' >&2
-  exit 22
-}
-if [[ -L "$completion_file" || -e "$completion_file" && ! -f "$completion_file" ]]; then
-  printf 'status=invalid-or-dirty-worktree reason=invalid-completion-marker\n' >&2
-  exit 22
-fi
-if [[ -L "$pending_file" || -e "$pending_file" && ! -f "$pending_file" ]]; then
-  printf 'status=invalid-or-dirty-worktree reason=invalid-pending-marker\n' >&2
-  exit 22
-fi
-if [[ -L "$lock_file" || -e "$lock_file" && ! -f "$lock_file" ]]; then
-  printf 'status=invalid-or-dirty-worktree reason=invalid-lock-file\n' >&2
-  exit 22
-fi
-if [[ -L "$local_plan" || -e "$local_plan" && ! -f "$local_plan" ]]; then
-  die_usage "local plan must be a plain file"
-fi
-if [[ ! -f "$local_plan" && ! -f "$completion_file" ]]; then
-  die_usage "local plan must be a plain file"
-fi
+validate_metadata
 
 # Normalize legacy five-field markers to required smoke. Reject malformed markers and
 # policy changes before opening the lock, and repeat the check after waiting for it.
 read_marker() {
-  local marker=$1
-  local -n values=$2
-  mapfile -t values < "$marker"
+  local marker=$1 line
+  values=()
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    values+=("${line%$'\r'}")
+  done < "$marker"
   if ((${#values[@]} == 5)); then
     values+=(required)
   fi
@@ -241,7 +255,7 @@ read_marker() {
 }
 for marker in "$pending_file" "$completion_file"; do
   if [[ -f "$marker" ]]; then
-    read_marker "$marker" marker_probe
+    read_marker "$marker"
   fi
 done
 
@@ -256,8 +270,11 @@ if [[ ! -f "$pending_file" ]]; then
   fi
 fi
 
-exec 9>"$lock_file"
-flock -x 9
+acquire_file_lock "$lock_file" || {
+  printf 'status=invalid-or-dirty-worktree reason=cannot-lock-integration\n' >&2
+  exit 22
+}
+validate_metadata
 
 current_main_branch=$(git -C "$main_root" symbolic-ref --quiet --short HEAD 2>/dev/null || true)
 if [[ "$current_main_branch" != "$main_branch" ]] ||
@@ -290,7 +307,8 @@ validate_squash_commit() {
 if [[ -f "$completion_file" && ! -f "$pending_file" ]]; then
   [[ "$recover_pending" != rollback ]] ||
     die_usage "completed integration cannot be rolled back"
-  read_marker "$completion_file" completion_values
+  read_marker "$completion_file"
+  completion_values=("${values[@]}")
   if ((${#completion_values[@]} != 6)) ||
      [[ "${completion_values[0]}" != "$expected_main" ]] ||
      [[ "${completion_values[1]}" != "$expected_feature" ]] ||
@@ -321,7 +339,8 @@ if [[ -f "$pending_file" ]]; then
     exit 31
   fi
 
-  read_marker "$pending_file" pending_values
+  read_marker "$pending_file"
+  pending_values=("${values[@]}")
   if ((${#pending_values[@]} != 6)); then
     printf 'status=recovery-required reason=invalid-pending-marker marker=%q\n' \
       "$pending_file" >&2
@@ -397,7 +416,8 @@ if [[ -f "$pending_file" ]]; then
   fi
 
   if [[ -f "$completion_file" ]]; then
-    read_marker "$completion_file" completion_values
+    read_marker "$completion_file"
+    completion_values=("${values[@]}")
     if ((${#completion_values[@]} != 6)) ||
        [[ "${completion_values[0]}" != "${pending_values[0]}" ]] ||
        [[ "${completion_values[1]}" != "${pending_values[1]}" ]] ||
@@ -463,7 +483,11 @@ else
       "$pre_merge_sha" "$actual_feature" "$merged_sha" >&2
     exit 31
   fi
-  pending_tmp=$pending_file.$$
+  if [[ "$commit_signing" == true ]] && ! git -C "$main_root" verify-commit "$merged_sha"; then
+    printf 'status=recovery-required reason=invalid-signature\n' >&2
+    exit 31
+  fi
+  pending_tmp=$(mktemp "$pending_file.XXXXXX")
   printf '%s\n%s\n%s\n%s\n%s\n%s\n' \
     "$pre_merge_sha" "$actual_feature" "$merged_sha" "$main_root" "$feature_root" "$smoke_policy" \
     >"$pending_tmp"
@@ -483,13 +507,18 @@ fi
 failed_index=
 if [[ "$smoke_already_complete" == false ]]; then
   for index in "${!smoke_commands[@]}"; do
-    if ! (cd "$main_root" && bash -c "${smoke_commands[$index]}"); then
+    if ! (cd "$main_root" && bash -c "${smoke_commands[$index]}" 9>&-); then
       failed_index=$index
       break
     fi
   done
 fi
 
+if [[ $(git -C "$main_root" symbolic-ref --quiet --short HEAD) != "$main_branch" ]] ||
+   [[ $(git -C "$main_root" rev-parse HEAD) != "$merged_sha" ]]; then
+  printf 'status=recovery-required reason=main-moved-during-smoke\n' >&2
+  exit 31
+fi
 if [[ -z "$failed_index" ]] && [[ -n "$(git -C "$main_root" status --porcelain)" ]]; then
   failed_index=dirty-main-after-smoke
 fi
@@ -524,8 +553,9 @@ if [[ -n "$failed_index" ]]; then
   exit 30
 fi
 
+validate_metadata
 if [[ "$smoke_already_complete" == false ]]; then
-  completion_tmp=$completion_file.tmp-$$
+  completion_tmp=$(mktemp "$completion_file.XXXXXX")
   printf '%s\n%s\n%s\n%s\n%s\n%s\n' \
     "$pre_merge_sha" "$expected_feature" "$merged_sha" "$main_root" "$feature_root" "$smoke_policy" \
     >"$completion_tmp"

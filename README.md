@@ -14,7 +14,14 @@ The workflow provides three skills:
 
 ## Installation
 
-Clone the repository, install the three skills globally, and verify the installation.
+You can ask Codex to "Install and verify the three dev-plan skills from this repository."
+To install manually, choose the commands for your environment. All platforms require Git.
+
+| Platform | Runtime |
+|---|---|
+| Linux | Bash with flock or Perl |
+| macOS | System Bash 3.2 and Perl. No Homebrew required |
+| Windows | Windows PowerShell 5.1 or PowerShell 7. No Git Bash or WSL required |
 
 ```bash
 git clone https://github.com/GuruJung/dev-plan-skills.git
@@ -23,9 +30,18 @@ scripts/install-global-skills.sh
 scripts/install-global-skills.sh --check
 ```
 
-The installer copies the English skills under `skills/` into separate directories under
-`~/.agents/skills/`. If Codex does not recognize the installed skills, start a new session.
-Run the installer again after updating or moving this repository.
+```powershell
+git clone https://github.com/GuruJung/dev-plan-skills.git
+cd dev-plan-skills
+.\scripts\install-global-skills.ps1
+.\scripts\install-global-skills.ps1 -Check
+```
+
+The installer copies the English skills from `skills/` into independent directories.
+Set `DEV_PLAN_WORKFLOW_TARGET_ROOT` to select a target. Otherwise it looks for existing
+copies under `$CODEX_HOME/skills/`, `~/.codex/skills/` and `~/.agents/skills/`.
+If several installations exist, specify the target. New installations default to `~/.agents/skills/`.
+Rerun after updating or moving the repository. Start a new session if Codex does not detect the skills.
 
 ## Quick start
 
@@ -120,10 +136,19 @@ scripts/install-global-skills.sh
 scripts/install-global-skills.sh --check
 ```
 
+```powershell
+.\scripts\install-global-skills.ps1
+.\scripts\install-global-skills.ps1 -Check
+```
+
 ### Uninstall
 
 ```bash
 scripts/uninstall-global-skills.sh
+```
+
+```powershell
+.\scripts\uninstall-global-skills.ps1
 ```
 
 The uninstaller backs up and removes the three managed skills together. It succeeds without
@@ -131,28 +156,16 @@ changes when none of them is installed and leaves items with other names untouch
 
 ### Restore a backup
 
-Installation and removal backups are stored as workflow-wide sets under
-`~/.agents/skill-backups/dev-plan-workflow/`. Before restoring manually, verify that every managed
-destination is absent.
+Select a backup set from the `backup:` path reported during installation or removal.
+Backups default to `skill-backups/dev-plan-workflow/` under the parent of the `target:` path.
+Override this with `DEV_PLAN_WORKFLOW_BACKUP_ROOT`. A fresh installation with no previous
+copies creates no backup.
 
-```bash
-test ! -e "$HOME/.agents/skills/create-dev-plan"
-test ! -e "$HOME/.agents/skills/save-dev-plan"
-test ! -e "$HOME/.agents/skills/implement-dev-plan"
-```
-
-Select a `<backup-set>`, copy each available skill, and verify it against the backup.
-
-```bash
-for skill in create-dev-plan save-dev-plan implement-dev-plan; do
-  if test -d "$HOME/.agents/skill-backups/dev-plan-workflow/<backup-set>/$skill"; then
-    cp -a "$HOME/.agents/skill-backups/dev-plan-workflow/<backup-set>/$skill" \
-      "$HOME/.agents/skills/$skill"
-    diff -qr "$HOME/.agents/skill-backups/dev-plan-workflow/<backup-set>/$skill" \
-      "$HOME/.agents/skills/$skill"
-  fi
-done
-```
+For manual recovery, stop other installation and removal work and verify that all three managed
+names are absent at the destination. Stop if there are links or junctions. Copy each available
+managed skill directory from the selected backup to its original location. Use `cp -a` on Linux
+and macOS or `Copy-Item -LiteralPath` with `-Recurse -Force` on Windows. Compare relative
+paths, file contents and platform permissions against the backup.
 
 Start a new Codex session if restored skills are not recognized. A later installation backs up
 an older restored set again before replacing it with the current repository version.

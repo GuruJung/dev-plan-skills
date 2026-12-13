@@ -286,7 +286,7 @@ assert_contains "$repo_root/skills/implement-dev-plan/SKILL.md" \
 assert_contains "$repo_root/scripts/global-skills-common.sh" \
   'DEV_PLAN_WORKFLOW_TARGET_ROOT'
 assert_contains "$repo_root/scripts/global-skills-common.sh" \
-  '.agents/skill-backups/dev-plan-workflow'
+  '$target_parent/skill-backups/dev-plan-workflow'
 assert_contains "$repo_root/scripts/global-skills-common.sh" \
   '.dev-plan-workflow-backup'
 assert_contains "$repo_root/scripts/global-skills-common.sh" \
