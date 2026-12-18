@@ -22,6 +22,9 @@
 
 ## 개발 계획 산출물
 
+- 최종 검토에는 `@Plan`의 Page 또는 Markdown 문서 하나를 사용한다. 기존 YAML 필드와
+  `Tracked Feature Spec`, `Local Implementation Plan` 두 최상위 섹션을 모두 갖춘다.
+  전체 문서는 Git에 자동으로 남지 않으며 로컬 계획 정리 후에도 Page에는 내용이 남을 수 있다.
 - 기능 계획은 지속되는 `Tracked Feature Spec` 내용과 폐기 가능한
   `Local Implementation Plan`을 분리한다.
 - 기능 명세는 `docs/dev-plans/specs/<id>/spec.md`에서 추적하며 변경 의도, 사용자 결정,
@@ -35,9 +38,14 @@
 
 ## 워크플로
 
-- `$create-dev-plan`은 이 파일을 먼저 읽고 코드를 조사하며, 결정 이유가 필요할 때만
-  이 파일에서 연결한 관련 기능 명세를 읽는다.
-- 일반적인 조사·인터뷰는 native Plan 모드에 따르며 프로젝트별 리뷰 지침과 변경에 관련된
+- 사용자가 `$create-dev-plan`을 호출하면 같은 기능에서 진행 중인 공식 `@Plan`을 이어가거나
+  원래 요청으로 같은 대화에서 한 번 호출한다. 직접 호출 수단이 없으면 활성화된 OpenAI
+  `plan:plan`의 실제 지침과 필요한 가이드를 자동으로 읽어 적용한다. 호출 결과가 불확실하면
+  중복 실행을 피하고, 출처·활성 상태나 필수 지침을 확인할 수 없으면 무변경 중단한다.
+- 추가 입력 없이 `@Plan`에 조사와 인터뷰를 맡긴다. 이 파일로 현재 의도를 먼저 확인한 뒤
+  코드와 테스트를 조사한다. 결정 이유가 필요할 때만 여기서 연결한 관련 기능 명세를 읽는다.
+  이전 Page가 없는 새 복제본에서도 완료된 기능의 의도와 근거를 확인할 수 있어야 한다.
+- 계획 중에는 저장소와 실행 상태를 변경하지 않는다. 프로젝트별 리뷰 지침과 변경에 관련된
   정확성·보안·성능·유지보수성, 회귀·경계 사례를 승인 기준과 검증 방법에 반영한다.
 - eval과 smoke의 필요성은 저장소 필수 검사와 실제 위험·유용성에 따라 각각 판단하고
   이유를 기록한다. 계약이 없어도 의미 중심 승인 기준, 적절한 검증과 독립 리뷰를 유지한다.
@@ -64,10 +72,15 @@
   실제 공유 의존성이 있으면 영향을 밝히고 필요한 조치만 수행하며 검증에도 같은 경계를 적용한다.
 - `$save-dev-plan`은 독립된 `spec.md`, `plan.md`와 schema-v2 `state.json`을 worktree나
   branch를 변경하지 않고 Git 공용 metadata에 원자적으로 저장한다.
-- host의 "Implement this plan" 선택은 같은 대화의 최신 확정 계획을 `$save-dev-plan`으로
-  저장하고, 저장에 성공한 확정 ID를 `$implement-dev-plan`에 넘겨 추가 확인 없이 구현을
-  이어가도록 승인한다. 직접 호출한 `$save-dev-plan`과 `continuation: save-only` 계획은
-  저장 전용으로 유지되며, 저장 실패나 불일치 뒤에는 구현을 시작하지 않는다.
+- 필수 결정과 검증 계약, 두 섹션과 메타데이터가 완성되고 `@Plan`이 같은 대화에 최종 요약과
+  원문 링크를 제시한 시점부터 저장할 수 있다. 저장 전 검토한 원문과 최신 문서·댓글을 대조한다.
+  중요한 내용이 달라지거나 결정이 다시 열리면 재검토한다. 원문을 확인할 수 없으면 중단한다.
+- 최신 검토안에 대해 사용자가 `@Plan`의 구현 선택지를 고르거나 직접 명확히 구현을 요청하면
+  `$save-dev-plan`이 저장하거나 기존 저장물과의 일치를 검증한 직후 확정된 ID로
+  `$implement-dev-plan`에 추가 확인 없이 한 번 위임한다. 댓글, 단순 동의, `done`이나
+  인계 정보만으로 구현을 승인하지 않는다. 새 대화에는 자동 실행 권한을 넘기지 않는다.
+- 직접 호출한 `$save-dev-plan`과 이전 `continuation: save-only`는 저장 전용이다.
+  저장 실패, 불일치나 복구 선택 대기 중에는 구현을 시작하지 않는다.
 - `$implement-dev-plan`은 기능 명세만 승격하고 `Current Spec Impact`를 적용하며 로컬
   계획은 실행 산출물로만 사용한다.
 - 구현 단계에서는 독립적인 탐색·분석·검증·구현 작업을 필요할 때 subagent에 위임할 수 있다.
@@ -104,10 +117,9 @@
   두 문서는 서로 연결되며 구조, 명령, 경로, 식별자와 제약을 동일하게 유지한다.
 - 설치와 설치 확인, 빠른 시작, 세 스킬의 역할과 수동 흐름을 유지보수 상세보다 먼저
   설명해 스킬을 설치하고 사용하는 독자를 우선한다.
-- 권장 자동 흐름은 Plan mode의 `$create-dev-plan`에서 시작해 host의 “Implement this plan”
-  선택으로 저장과 구현을 연속 실행한다. 직접 호출한 `$save-dev-plan`은 저장 전용이며,
-  수동 흐름은 Default mode에서 저장 결과로 받은 feature ID를
-  `$implement-dev-plan <feature-id>`에 전달한다.
+- 권장 흐름은 `$create-dev-plan` 단독 호출과 `@Plan` 최종 검토에서의 구현 승인이다.
+  직접 저장만 하려면 최종 검토 후 `$save-dev-plan`을 호출하고, 나중에 구현하거나 재개하려면
+  저장 결과로 받은 feature ID를 `$implement-dev-plan <feature-id>`에 전달한다.
 - 구현은 검증된 결과를 로컬 `main`에 통합하지만 자동 push나 feature branch·worktree
   삭제는 수행하지 않는다는 실행 경계를 안내한다.
 - 고정 언어 원본은 두지 않는다. 기존 tracked README 쌍 중 안전하게 원본을 정할 수 있는
@@ -123,7 +135,8 @@
 [`20260915-streamline-planning-and-optional-validation`](specs/20260915-streamline-planning-and-optional-validation/spec.md),
 [`20260920-expand-implementation-delegation`](specs/20260920-expand-implementation-delegation/spec.md),
 [`20261105-incremental-validation-resource-isolation`](specs/20261105-incremental-validation-resource-isolation/spec.md),
-[`20261106-revalidate-latest-main-intent`](specs/20261106-revalidate-latest-main-intent/spec.md)이다.
+[`20261106-revalidate-latest-main-intent`](specs/20261106-revalidate-latest-main-intent/spec.md),
+[`20261219-integrate-plan-plugin`](specs/20261219-integrate-plan-plugin/spec.md)이다.
 
 ## 실행 환경과 전역 설치
 

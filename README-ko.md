@@ -3,8 +3,9 @@
 [English](README.md)
 
 Dev Plan Skills는 사용자와 함께 확정한 개발 계획을 구현·검증·독립 리뷰·통합까지
-이어 주는 Codex 스킬 모음이다. 지속되는 기능 의도는 Git에 보존하고, 단기 구현 세부는
-로컬 Git metadata에만 유지한다.
+이어 주는 Codex 스킬 모음이다. 기능 명세는 Git에서 추적하고 실행용 계획 사본은 로컬
+Git 메타데이터에 저장한다. 로컬 사본을 정리한 뒤에도 `@Plan` 검토 문서에는 전체
+구현 계획이 남을 수 있다.
 
 워크플로는 세 스킬을 제공한다.
 
@@ -45,30 +46,39 @@ cd dev-plan-skills
 
 ## 빠른 시작
 
-Codex를 Plan mode로 전환한 뒤 계획 스킬을 명시적으로 호출하면서 원하는 변경을 설명한다.
-`$`는 스킬 이름의 일부이며, 아래 예시는 셸 명령이 아니라 Codex에 입력하는 프롬프트다.
+Codex에서 OpenAI 공식 `@Plan` 플러그인을 활성화한다. `$create-dev-plan`과 함께 원하는 변경을 설명한다.
+`$`는 스킬 이름의 일부다. 아래 프롬프트를 Codex에 입력한다.
 
 ```text
 $create-dev-plan <describe the change>
 ```
 
-중요한 질문에 답해 계획을 확정한 다음 호스트의 “Implement this plan” 동작을 선택한다.
-호스트는 Default mode로 전환하고 같은 대화의 최신 확정 계획을 `$save-dev-plan`으로 저장한
+같은 기능의 `@Plan`이 진행 중이면 이어가고, 아니면 자동으로 시작한다.
+호스트가 직접 호출할 수 없으면 이 대화에서 활성화된 공식 `plan:plan` 지침을 불러온다.
+이때 플러그인 UI가 열리지 않을 수 있다. 공식 스킬을 확인하거나 읽을 수 없으면
+설치 상태를 확인하고 `@Plan`과 `$create-dev-plan`을 함께 호출해 다시 시도한다.
+
+요약과 링크로 연결된 Page 또는 Markdown 문서를 검토한다. 문서에는 `Tracked Feature Spec`과
+`Local Implementation Plan`이 함께 들어 있다. 진행하려면 `@Plan`에서 구현을 선택하거나
+해당 계획의 구현을 명확히 요청한다. 같은 대화의 최신 검토안을 `$save-dev-plan`으로 저장한
 뒤, 확정된 feature ID로 `$implement-dev-plan`을 추가 확인 없이 이어서 실행한다. 저장에
 실패하거나 저장물이 계획과 일치하지 않으면 구현을 시작하지 않는다.
+
+합의한 범위가 바뀌면 다시 검토한다. 세부 사항에 동의하거나 Page를 `done`으로 표시해도
+구현을 승인한 것으로 보지 않는다. 저장만 하려면 `$save-dev-plan`을 직접 호출한다.
 
 ## 스킬 역할
 
 | 스킬 | 호출 시점 | 결과 |
 |---|---|---|
-| `$create-dev-plan` | Plan mode에서 명시적으로 호출 | 저장소를 조사하고 사용자와 결정을 확정하며, 지속 기능 명세와 로컬 구현 계획을 분리한다. 계획 중에는 저장소를 변경하지 않는다. |
-| `$save-dev-plan` | 계획을 저장만 하려면 Default mode에서 명시적으로 호출 | 최신 확정 계획을 Git 공용 metadata에 저장하고 feature ID를 알려 준다. 직접 호출만으로는 구현을 시작하지 않는다. |
-| `$implement-dev-plan <feature-id>` | 저장된 계획을 구현하거나 재개하려면 Default mode에서 명시적으로 호출 | 격리된 feature worktree에서 명세 승격, 구현, 필요한 검증, 독립 리뷰를 수행하고 검증된 tree를 `main`에 단일 squash commit으로 통합한다. |
+| `$create-dev-plan` | `@Plan`과 변경을 계획하려고 명시적으로 호출 | 저장소를 조사하고 사용자와 결정을 확정하며, 지속 기능 명세와 로컬 구현 계획을 분리한다. 계획 중에는 저장소를 변경하지 않는다. |
+| `$save-dev-plan` | 최종 검토 후 저장만 하려는 경우 | 최신 확정 계획을 Git 공용 metadata에 저장하고 feature ID를 알려 준다. 직접 호출만으로는 구현을 시작하지 않는다. |
+| `$implement-dev-plan <feature-id>` | 구현하거나 재개하려면 명시적으로 호출 | 격리된 feature worktree에서 명세 승격, 구현, 필요한 검증, 독립 리뷰를 수행하고 검증된 tree를 `main`에 단일 squash commit으로 통합한다. |
 
 ### 수동 저장과 구현
 
-자동 handoff가 시작되지 않거나 구현 전에 계획만 저장하려면 Default mode로 전환해 다음을
-호출한다.
+최종 검토 후 저장만 하려면 첫 번째 프롬프트를, 구현할 준비가 되면 두 번째 프롬프트를 사용한다.
+자동 인계가 중단되면 먼저 원인을 해결한다. 이미 저장에 성공했다면 보고된 ID를 바로 사용한다.
 
 ```text
 $save-dev-plan
@@ -101,6 +111,11 @@ standard와 goal-loop 모두 변경 영향에 따라 검증 범위를 정한다.
 실제 공유 의존성으로 영향이 불가피하면 범위를 밝히고 필요한 조치만 수행한다.
 
 ## 워크플로 산출물
+
+계획 문서는 Git 이력과 별개다. 로컬 정리 후에도 Page에는 전체 구현 계획이 남을 수 있다.
+새 복제본에서 `$create-dev-plan`은 `docs/dev-plans/current-spec.md`가 있으면 읽고
+결정 근거가 필요할 때 관련 명세 링크를 따라간다. 이전 Page는 필요하지 않다.
+저장소를 복제해도 대기 중인 계획이나 실행 상태가 이전되지는 않는다.
 
 확정 계획은 `<git-common-dir>/dev-plan-workflow/plans/<id>/` 아래에 `spec.md`, `plan.md`,
 `state.json`으로 원자적으로 저장된다. 구현을 시작하면 지속 기능 명세만

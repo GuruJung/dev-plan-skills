@@ -72,9 +72,11 @@ for marker in \
   '$create-dev-plan' \
   '$save-dev-plan' \
   '$implement-dev-plan <feature-id>' \
-  'Plan mode' \
-  'Default mode' \
-  'Implement this plan' \
+  '@Plan' \
+  'plan:plan' \
+  'Tracked Feature Spec' \
+  'Local Implementation Plan' \
+  'docs/dev-plans/current-spec.md' \
   '<git-common-dir>/dev-plan-workflow/plans/<id>/' \
   'docs/dev-plans/specs/<id>/spec.md' \
   'tests/test-readme-sync.sh'; do
@@ -93,9 +95,17 @@ assert_order "$english_readme" \
 assert_contains "$english_readme" 'Implementation does not start when saving'
 assert_contains "$english_readme" 'fails or the saved artifacts do not match the plan.'
 assert_order "$korean_readme" \
-  '같은 대화의 최신 확정 계획을 `$save-dev-plan`으로 저장한' \
+  '같은 대화의 최신 검토안을 `$save-dev-plan`으로 저장한' \
   'feature ID로 `$implement-dev-plan`을 추가 확인 없이 이어서 실행한다.'
 assert_contains "$korean_readme" '실패하거나 저장물이 계획과 일치하지 않으면 구현을 시작하지 않는다.'
+
+for file in "$english_readme" "$korean_readme"; do
+  if grep -Ei '((Plan|Default)[ -](mode|모드)|Implement this plan)' "$file"; then
+    fail "obsolete host instructions in $file"
+  fi
+done
+assert_order "$english_readme" 'starts it automatically' 'Review the summary' 'saves the same conversation'
+assert_order "$korean_readme" '자동으로 시작한다' '문서를 검토한다' '같은 대화의 최신 검토안'
 
 english_blocks=$(mktemp "${TMPDIR:-/tmp}/readme-english-blocks.XXXXXX")
 korean_blocks=$(mktemp "${TMPDIR:-/tmp}/readme-korean-blocks.XXXXXX")

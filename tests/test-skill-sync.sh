@@ -148,6 +148,45 @@ assert_contains "$repo_root/skills/implement-dev-plan/SKILL.md" \
 assert_contains "$repo_root/skills/implement-dev-plan/SKILL.md" \
   'was introduced by this change'
 
+# One review source and one handoff contract across both languages and all three skills.
+for language_dir in skills skills-ko; do
+  create="$repo_root/$language_dir/create-dev-plan/SKILL.md"
+  save="$repo_root/$language_dir/save-dev-plan/SKILL.md"
+  implement="$repo_root/$language_dir/implement-dev-plan/SKILL.md"
+  for file in "$create" "$save" "$implement"; do
+    assert_contains "$file" '`@Plan`'
+    assert_contains "$file" '`done`'
+    if grep -Ei '((Plan|Default)[ -](mode|모드)|Implement this plan)' "$file"; then
+      fail "obsolete host approval flow in $file"
+    fi
+    handoff=$(awk '/^execution_handoff:$/ { printing = 1 }
+      printing && $0 !~ /^(execution_handoff:|  )/ { printing = 0 }
+      printing { print }' "$file")
+    [[ "$handoff" == 'execution_handoff:
+  skill: save-dev-plan
+  authorization: explicit-user-selection
+  automatic_trigger: implement-this-plan
+  continuation: implement-dev-plan' ]] || fail "incompatible handoff in $file"
+  done
+  for marker in 'plan:plan' 'skills/list' 'codex plugin list --json' 'SKILL.md'; do
+    assert_contains "$create" "$marker"
+  done
+  for marker in 'Tracked Feature Spec' 'Local Implementation Plan' 'Page' 'Markdown' 'YAML'; do
+    assert_contains "$create" "$marker"
+    assert_contains "$save" "$marker"
+  done
+done
+assert_contains "$repo_root/skills/create-dev-plan/SKILL.md" 'without another prompt'
+assert_contains "$repo_root/skills-ko/create-dev-plan/SKILL.md" '추가 입력 없이'
+assert_contains "$repo_root/skills/save-dev-plan/SKILL.md" 'Do not save a draft.'
+assert_contains "$repo_root/skills-ko/save-dev-plan/SKILL.md" '초안은 저장하지 마세요.'
+assert_contains "$repo_root/skills/save-dev-plan/SKILL.md" 'reread the same Page and relevant comments'
+assert_contains "$repo_root/skills-ko/save-dev-plan/SKILL.md" '같은 Page와 관련 댓글'
+assert_contains "$repo_root/skills/implement-dev-plan/SKILL.md" 'explicitly requested it in their own words'
+assert_contains "$repo_root/skills-ko/implement-dev-plan/SKILL.md" '구현을 직접 명확히 요청'
+assert_contains "$repo_root/docs/dev-plans/current-spec.md" '`@Plan`'
+assert_contains "$repo_root/docs/dev-plans/current-spec.md" '`plan:plan`'
+
 # Plan handoff saves and then implements; direct saves remain save-only.
 assert_path_absent "$repo_root/skills-ko/plan-run-feature"
 assert_path_absent "$repo_root/skills/plan-run-feature"

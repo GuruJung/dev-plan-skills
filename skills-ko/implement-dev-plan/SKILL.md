@@ -16,7 +16,7 @@ Linux와 macOS에서는 Bash로 아래 .sh 명령을 실행하세요. Windows에
 다음 중 하나일 때만 실행하세요.
 
 1. 사용자가 `$implement-dev-plan [<feature-id>]`를 명시적으로 호출했습니다.
-2. 같은 대화의 최신 확정 `$create-dev-plan` 계획에 아래 handoff가 있고, 사용자가 host의 "Implement this plan" 동작을 실제로 선택했으며, `$save-dev-plan`이 그 계획을 새로 저장했거나 기존 저장물과 동일함을 검증한 직후 확정 ID로 실행을 위임했습니다.
+2. 같은 대화의 최신 확정 `$create-dev-plan` 계획에 아래 handoff가 있고, 사용자가 `@Plan`에서 구현을 선택하거나 해당 최신 검토안의 구현을 직접 명확히 요청했으며, `$save-dev-plan`이 그 계획을 새로 저장했거나 기존 저장물과 동일함을 검증한 직후 확정 ID로 실행을 위임했습니다.
 
 ```yaml
 execution_handoff:
@@ -26,7 +26,7 @@ execution_handoff:
   continuation: implement-dev-plan
 ```
 
-marker만으로 선택이나 저장 성공을 추정하지 말고, 새 대화나 일반 implicit invocation으로 handoff 권한을 이어가지 마세요. delegated invocation에서는 `$save-dev-plan`이 전달한 확정 ID를 explicit ID처럼 사용하세요.
+위임에는 검증한 검토안이 그대로이고 저장한 ID와 일치해야 합니다. 초안, 다시 열린 결정, 직접 저장만 한 경우, `continuation: save-only`와 이미 실행에 넘긴 handoff는 거부하세요. 댓글이나 `done`은 승인이 아닙니다. marker만으로 선택이나 저장 성공을 추정하지 말고, 새 대화나 일반 implicit invocation으로 handoff 권한을 이어가지 마세요. delegated invocation에서는 `$save-dev-plan`이 전달한 확정 ID를 explicit ID처럼 사용하세요.
 
 절대 공용 Git 디렉터리를 확인하고 `<git-common-dir>/dev-plan-workflow/plans/`에서 다음 순서로 ID를 찾으세요.
 

@@ -13,12 +13,10 @@ description: 확정된 최신 지속 기능 명세와 로컬 구현 계획을 �
 
 ## 인계 확인
 
-Plan 모드가 활성화되어 있으면 Default 모드로 전환하고 `$save-dev-plan`을 다시 호출하도록 요청한 뒤 파일을 쓰지 마세요.
+이 대화의 최신 `$create-dev-plan` 문서가 최종 검토에 도달했는지 확인하세요. frontmatter와 두 섹션이 완전하고 `@Plan`의 요약과 전체 문서 링크를 사용자에게 제시했어야 합니다. 문서 링크가 없는 이전 확정 계획은 저장 전용 요청과 아래 확인에 이 대화의 검토된 원문 전체를 사용하세요. 초안은 저장하지 마세요. 다음 경로만 허용합니다.
 
-다음 중 하나일 때만 허용하세요.
-
-1. 사용자가 `$save-dev-plan`을 명시적으로 호출했습니다.
-2. 같은 대화의 최신 확정 `$create-dev-plan` 계획에 아래 handoff가 있고 사용자가 host의 "Implement this plan" 동작을 선택한 뒤 Default 모드로 전환됐습니다.
+1. 사용자가 최종 검토 시점부터 `$save-dev-plan`을 명시적으로 호출합니다. 구현 marker가 있더라도 저장만 하세요.
+2. 아래 handoff의 경우 사용자가 `@Plan` 승인 질문에서 구현을 선택하거나 검토한 계획의 구현을 직접 명확히 요청했습니다. 저장만 해 달라는 요청이 우선합니다.
 
 ```yaml
 execution_handoff:
@@ -34,7 +32,11 @@ execution_handoff:
 
 ## 확정 산출물 검증
 
-가장 최근의 확정 `$create-dev-plan` 계획에서 다음을 요구하세요.
+두 경로 모두 실행 전에 같은 Page와 관련 댓글 또는 같은 Markdown 파일을 다시 읽으세요. 이 대화에서 검토한 원문과 대조하세요. 결정이 다시 열리거나 중요한 내용이 변경됐으면 `@Plan`으로 돌아가 새 검토와 요청을 받으세요. 원문이 없거나 일치 여부가 불확실하면 쓰지 말고 중단하세요. 요약으로 재구성하지 마세요. 댓글, 일반적인 동의와 `done`은 구현을 승인하지 않습니다.
+
+검토한 원문을 사용하고 Page에서는 첫 YAML 블록의 내용만 frontmatter로 해석하세요. 가장 최근의 확정 `$create-dev-plan` 계획에서 다음을 요구하세요.
+
+- 신규 계획의 제목, `base_branch: main`과 위에 일치하는 `execution_handoff` 필드
 
 - 고유한 `feature_id`와 `standard` 또는 `goal-loop`인 `feature_type`
 - `docs/dev-plans/specs/<id>/spec.md` 형식의 `spec_path`
@@ -51,11 +53,11 @@ execution_handoff:
 
 필요한 계약만 검증하세요. eval이 불필요하면 별도 eval 계약을, smoke가 불필요하면 smoke 계약과 `smoke_threshold_seconds`를 요구하거나 만들어 넣지 마세요. 저장소 필수 검사와 의미 중심 승인 기준은 유지하고 실패·미실행을 성공으로 바꾸지 마세요.
 
-필요한 내용이 없거나 불완전하면 만들어내지 말고 Plan 모드에서 `$create-dev-plan`을 다시 호출하도록 요청하세요.
+이전 저장 전용 계획을 자동 구현으로 전환하지 마세요. 필요한 내용이 없거나 불완전하면 만들어내지 마세요. `@Plan`과 함께 `$create-dev-plan`으로 돌아가 문서를 보완하고 다시 검토한 후 저장하세요.
 
 ## 기능 저장
 
-`continuation: implement-dev-plan` handoff 재시도에서는 저장 성공 보고 유무와 관계없이 확정 계획의 제안 ID, 그 ID의 기존 숫자 suffix metadata와 이 확정 계획에 대해 같은 대화에서 이전에 저장했다고 보고한 ID만 조사하세요. 후보를 읽기 전에 절대 Git 공용 metadata부터 후보 directory까지의 모든 경로 구성요소와 후보 artifact가 plain인지 확인하고, commit된 tracked spec을 사용할 때도 등록 worktree 안의 계약 경로와 모든 구성요소가 plain인지 확인하세요. symbolic link나 plain이 아닌 경로는 따라 읽지 말고 unsafe conflict로 무변경 중단하세요. state의 ID와 경로, 임시 또는 commit된 tracked spec, 존재하는 local plan이 확정된 두 섹션을 동일한 ID 정규화로 분리한 내용 및 신규 schema와 일치하는 완성 destination이 정확히 하나이면 기존 ID를 재사용하세요. terminal state나 유효한 `integration.complete` 때문에 local plan 부재가 허용되는 경우에는 일치하는 state·tracked spec과 같은 대화의 확정 계획으로 identity를 확인하세요. 일치하는 destination이 여러 개이거나 이 확정 계획에 대해 이전에 보고한 ID가 불일치하면 suffix나 새 metadata를 만들지 말고 후보와 불일치를 보여 주고 복구 선택을 기다리세요. 일치하는 destination이 없으면 아래의 일반 collision 처리를 계속하세요.
+승인된 `continuation: implement-dev-plan` handoff 또는 같은 검토안의 반복 직접 저장에서는 저장 성공 보고 유무와 관계없이 확정 계획의 제안 ID, 그 ID의 기존 숫자 suffix metadata와 이 확정 계획에 대해 같은 대화에서 이전에 저장했다고 보고한 ID만 조사하세요. 후보를 읽기 전에 절대 Git 공용 metadata부터 후보 directory까지의 모든 경로 구성요소와 후보 artifact가 plain인지 확인하고, commit된 tracked spec을 사용할 때도 등록 worktree 안의 계약 경로와 모든 구성요소가 plain인지 확인하세요. symbolic link나 plain이 아닌 경로는 따라 읽지 말고 unsafe conflict로 무변경 중단하세요. state의 ID와 경로, 임시 또는 commit된 tracked spec, 존재하는 local plan이 확정된 두 섹션을 동일한 ID 정규화로 분리한 내용 및 신규 schema와 일치하는 완성 destination이 정확히 하나이면 기존 ID를 재사용하세요. terminal state나 유효한 `integration.complete` 때문에 local plan 부재가 허용되는 경우에는 일치하는 state·tracked spec과 같은 대화의 확정 계획으로 identity를 확인하세요. 일치하는 destination이 여러 개이거나 이 확정 계획에 대해 이전에 보고한 ID가 불일치하면 suffix나 새 metadata를 만들지 말고 후보와 불일치를 보여 주고 복구 선택을 기다리세요. 일치하는 destination이 없으면 아래의 일반 collision 처리를 계속하세요.
 
 1. 재사용할 저장물이 없으면 확정 ID를 사용합니다. Git metadata, 신규 `spec_path`, branch 또는 등록 worktree와 충돌하면 다음 숫자 suffix를 붙이고 모든 feature-ID-bearing 필드와 경로를 일관되게 갱신합니다. 무관한 서술은 바꾸지 않습니다.
 2. `<git-common-dir>/dev-plan-workflow/plans/` 아래 destination과 같은 filesystem의 고유 staging 디렉터리를 만드세요. destination이 이미 있으면 명시적 overwrite 승인 없이 변경하지 마세요.
@@ -140,6 +142,6 @@ execution_handoff:
 7. staging의 세 파일이 plain file이고 저장 내용과 일치하는지 확인한 뒤 staging 디렉터리를 destination으로 atomic rename하세요. 실패하면 destination을 만들거나 부분 산출물을 남기지 말고 agent 소유 staging만 정리하세요.
 8. 저장 단계 자체에서는 main worktree, branch와 index를 변경하거나 구현, 테스트, commit, push하지 마세요.
 9. 명시적인 `$save-dev-plan` 호출 또는 이전 `save-only` handoff이면 저장된 ID, 임시 spec·plan 경로와 eventual `spec_path`를 보고하고 다음 수동 명령으로 `$implement-dev-plan <id>`를 보여 주되 직접 실행하지 마세요.
-10. 승인된 handoff이면 새로 저장했거나 검증된 기존 저장물을 재사용한 뒤에만 확정 ID로 sibling `$implement-dev-plan` 계약을 delegated invocation으로 즉시 적용하세요. 저장 실패, 불일치, 사용자 선택 대기 또는 sibling preflight 실패 후에는 구현 단계에 진입하지 마세요. 저장과 구현 사이에 추가 확인을 요구하지 말고 `$implement-dev-plan`의 모든 안전 중단과 복구 규칙을 보존하세요.
+10. 같은 handoff로 이미 구현을 시작했다면 재호출하지 말고 상태를 보고하세요. 승인된 handoff이면 새로 저장했거나 검증된 기존 저장물을 재사용한 뒤에만 확정 ID로 sibling `$implement-dev-plan` 계약을 delegated invocation으로 즉시 적용하세요. 저장 실패, 불일치, 사용자 선택 대기 또는 sibling preflight 실패 후에는 구현 단계에 진입하지 마세요. 저장과 구현 사이에 추가 확인을 요구하지 말고 `$implement-dev-plan`의 모든 안전 중단과 복구 규칙을 보존하세요.
 
 명시적인 사용자 승인 없이 기존 기능 저장물을 덮어쓰지 마세요.

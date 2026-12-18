@@ -1,6 +1,6 @@
 ---
 name: create-dev-plan
-description: Interview the user and produce a standard or native-goal-loop development plan that separates a durable feature spec from a local implementation plan, with an approved save-then-implement handoff. Use only when the user explicitly invokes "$create-dev-plan" in Plan mode.
+description: Use @Plan to interview the user and produce a standard or native-goal-loop development plan that separates a durable feature spec from a local implementation plan, with an approved save-then-implement handoff. Use only when the user explicitly invokes "$create-dev-plan".
 ---
 
 # Create Dev Plan
@@ -9,15 +9,20 @@ Use the user's current conversation language for questions, status, and prose ar
 
 Specify eval and smoke commands for the actual environment. Use Bash on Linux and macOS and PowerShell on Windows. Do not assume Git Bash or WSL on Windows.
 
-## Require Plan mode
+## Start @Plan for this feature
 
-If Plan mode is not active, ask the user to switch to Plan mode and invoke `$create-dev-plan` again. Stop without changing repository state.
+1. Reuse the active OpenAI `@Plan` workflow for this request, including a simultaneous mention. Continue its brief and interview. For a new feature start fresh unless the user identifies a brief to reuse. Installation or an unrelated earlier mention does not mean planning has started.
+2. Otherwise invoke `@Plan` once with the original request in this conversation if the host supports it. If the outcome is uncertain, check for an existing run or brief before proceeding. Do not start a second run or chat.
+3. Without a direct invocation mechanism, automatically load the enabled official `plan:plan` skill. Resolve its origin, enabled status and actual path through the host's active skills and plugin inventory (for example, `skills/list` and `codex plugin list --json`). Verify the OpenAI provider, not just a matching name. Read its `SKILL.md` and required relative guides, including software planning and the applicable brief guide. Apply them here without claiming the host activated its UI. Never pin a version or home path, enable a plugin, or pick a cached copy by directory name.
+4. If activation is unresolved, the official skill is missing, disabled or ambiguous, or required instructions are unreadable, stop without repository changes. Explain the cause and how to retry with the official `@Plan` and `$create-dev-plan` together.
+
+On success, proceed directly to the current spec and repository investigation without another prompt. Use `@Plan` for research, interviewing, brief updates and final review. Keep one Page or Markdown brief. Keep Markdown and supporting materials outside the working tree and workflow metadata. While planning, change only planning documents. Do not persist execution artifacts, create branches or implement.
 
 ## Ground the interview
 
 When `docs/dev-plans/current-spec.md` exists, read it first for current product intent. Read only `docs/dev-plans/specs/*/spec.md` documents that are relevant to the task and linked from the current spec when decision rationale is needed. Do not infer intent outside current-spec coverage from code; ask the user when that intent is material.
 
-Rely on native Plan mode for general exploration and interviewing.
+Check actual behavior against relevant code and tests. Do not require prior Pages to plan from a fresh clone.
 After exploration, classify the feature type:
 
 - `standard`: a bounded implementation with semantic acceptance criteria;
@@ -128,6 +133,12 @@ Include a localized `User Decisions` section in every tracked spec. Record the d
 
 For a goal loop, put durable target and guardrails in the tracked spec and the complete `Goal Contract`, including native objective and budgets, in the local plan.
 
-Produce the decision-complete plan in the required Plan-mode format.
+## Final review and handoff
 
-End with a localized blockquote explaining that the host's "Implement this plan" action switches to Default mode, delegates temporary Git-common-metadata persistence to `$save-dev-plan`, and, after a successful save, continues to `$implement-dev-plan` with the resolved feature ID without another confirmation. This selection authorizes saving, branch and worktree creation, implementation, evaluation, independent review, and integration only for the latest finalized plan in the same conversation. When automatic handoff does not start, tell the user to invoke `$save-dev-plan` explicitly in Default mode and then invoke `$implement-dev-plan <id>` with the reported ID.
+Before `@Plan` asks for implementation approval, finish research and resolve every decision required for storage. Put the complete frontmatter and both sections above in the same brief. Keep the exact top-level headings `Tracked Feature Spec` and `Local Implementation Plan`. In a Page, use a leading YAML code block for the frontmatter. Keep the full reviewed text or a verifiable revision reference in this conversation for comparison. Never substitute a summary for the source.
+
+Only after checking all required fields, present the `@Plan` final summary and link to the complete brief. This is the first point at which the plan can be saved. Explain the save-only option (`$save-dev-plan`) and the scope of implementation approval before the plugin's approval question. Approval covers saving, branch and worktree creation, implementation, evaluation, independent review and local integration of this plan.
+
+Only the user's implementation choice or explicit request in their own words for this latest reviewed plan in this conversation authorizes the automatic handoff. Recheck the brief and comments (or reread Markdown) before acting. Return to review on material changes or reopened decisions. Stop if identity or content cannot be verified. Agreement with a detail, a `done` status or the marker alone grants no execution authority.
+
+If the user explicitly requests `$save-dev-plan`, finish planning and perform only that save. On implementation approval, delegate to `$save-dev-plan` first. Only after a successful save or verified reuse may it delegate once to `$implement-dev-plan` with the resolved ID, without another confirmation. Never implement directly. If automatic handoff is unavailable, explain how to save explicitly and then run `$implement-dev-plan <id>` with the reported ID. Resolve any save failure or mismatch first.

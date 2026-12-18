@@ -3,8 +3,9 @@
 [Korean](README-ko.md)
 
 Dev Plan Skills is a set of Codex skills for turning an agreed development plan into an
-implemented, verified, independently reviewed, and integrated change. It keeps durable
-feature intent in Git while keeping short-lived implementation details in local Git metadata.
+implemented, verified, independently reviewed, and integrated change. Git tracks the feature
+spec, and local Git metadata holds a working copy of the implementation plan. The `@Plan`
+brief can retain the full implementation plan after the local copy is removed.
 
 The workflow provides three skills:
 
@@ -45,31 +46,41 @@ Rerun after updating or moving the repository. Start a new session if Codex does
 
 ## Quick start
 
-Switch Codex to Plan mode and describe the change while explicitly invoking the planning skill.
-The `$` character is part of the skill name; these examples are Codex prompts, not shell commands.
+Enable OpenAI's official `@Plan` plugin in Codex. Describe the change with `$create-dev-plan`.
+The `$` is part of the skill name. Enter these prompts in Codex.
 
 ```text
 $create-dev-plan <describe the change>
 ```
 
-Answer the material questions until the plan is finalized, then select the host's
-"Implement this plan" action. The host switches to Default mode, saves the same conversation's
-latest finalized plan with `$save-dev-plan`, and then continues with `$implement-dev-plan` using
+For the same feature, the skill continues an active `@Plan` or starts it automatically.
+If the host cannot invoke it directly, the skill loads the enabled official `plan:plan`
+instructions in this chat. This may not open the plugin UI. If the official skill cannot
+be verified or read, check the installation and retry with `@Plan` and `$create-dev-plan` together.
+
+Review the summary and linked Page or Markdown brief. It contains both `Tracked Feature Spec`
+and `Local Implementation Plan`. To proceed, choose implementation in `@Plan` or explicitly
+ask to implement that plan. This saves the same conversation's
+latest reviewed plan with `$save-dev-plan` and then continues with `$implement-dev-plan` using
 the resolved feature ID without another confirmation. Implementation does not start when saving
 fails or the saved artifacts do not match the plan.
+
+Changes to the agreed scope require another review. Agreeing with a detail or marking the Page
+`done` does not authorize implementation. Use `$save-dev-plan` directly to save only.
 
 ## Skill reference
 
 | Skill | When to invoke it | Result |
 |---|---|---|
-| `$create-dev-plan` | Explicitly in Plan mode | Inspects the repository, resolves decisions with you, and separates a durable feature spec from a local implementation plan. It does not change the repository while planning. |
-| `$save-dev-plan` | Explicitly in Default mode when you only want to save | Saves the latest finalized plan in common Git metadata and reports its feature ID. A direct invocation does not start implementation. |
-| `$implement-dev-plan <feature-id>` | Explicitly in Default mode to implement or resume | Uses an isolated feature worktree to promote the spec, implement the plan, run applicable verification and independent review, and integrate the verified tree into `main` as one squash commit. |
+| `$create-dev-plan` | Explicitly to plan a change with `@Plan` | Inspects the repository, resolves decisions with you, and separates a durable feature spec from a local implementation plan. It does not change the repository while planning. |
+| `$save-dev-plan` | After final review to save only | Saves the latest finalized plan in common Git metadata and reports its feature ID. A direct invocation does not start implementation. |
+| `$implement-dev-plan <feature-id>` | Explicitly to implement or resume | Uses an isolated feature worktree to promote the spec, implement the plan, run applicable verification and independent review, and integrate the verified tree into `main` as one squash commit. |
 
 ### Manual save and implementation
 
-If the automatic handoff does not start, or if you want to save before implementing, switch to
-Default mode and invoke:
+After final review, use the first prompt to save only. Use the second when ready to implement.
+If automatic handoff stops, resolve the cause first. If saving already succeeded, use the
+reported ID directly.
 
 ```text
 $save-dev-plan
@@ -106,6 +117,11 @@ separately for immediate-release requests. If actual shared dependencies make an
 disclose its scope and take only necessary actions.
 
 ## Workflow artifacts
+
+The planning brief stays separate from Git history. A Page can retain the full implementation
+plan after local cleanup. In a fresh clone, `$create-dev-plan` reads `docs/dev-plans/current-spec.md`
+when present and follows relevant spec links for rationale. Earlier Pages are not required.
+Cloning does not transfer pending plans or execution state.
 
 Finalized plans are saved atomically under
 `<git-common-dir>/dev-plan-workflow/plans/<id>/` as `spec.md`, `plan.md`, and `state.json`.

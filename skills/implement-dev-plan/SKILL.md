@@ -16,7 +16,7 @@ On Linux and macOS run the .sh commands below with Bash. On Windows run the corr
 Run only when either condition is true:
 
 1. The user explicitly invoked `$implement-dev-plan [<feature-id>]`.
-2. The latest finalized same-conversation `$create-dev-plan` plan contains the handoff below, the user actually selected the host's "Implement this plan" action, and `$save-dev-plan` delegated execution with the resolved ID immediately after newly saving that plan or verifying its existing saved artifacts.
+2. The latest finalized same-conversation `$create-dev-plan` plan contains the handoff below, the user chose implementation in `@Plan` or explicitly requested it in their own words for that latest reviewed brief, and `$save-dev-plan` delegated execution with the resolved ID immediately after newly saving that plan or verifying its existing saved artifacts.
 
 ```yaml
 execution_handoff:
@@ -26,7 +26,7 @@ execution_handoff:
   continuation: implement-dev-plan
 ```
 
-Do not infer selection or save success from the marker alone, and do not carry handoff authority into a new conversation or an ordinary implicit invocation. For a delegated invocation, use the resolved ID from `$save-dev-plan` as an explicit ID.
+For delegation, require the verified, unchanged reviewed plan and matching saved ID. Reject a draft, a reopened decision, a direct save alone, `continuation: save-only` or an already dispatched handoff. A comment or `done` is not approval. Do not infer selection or save success from the marker alone, and do not carry handoff authority into a new conversation or an ordinary implicit invocation. For a delegated invocation, use the resolved ID from `$save-dev-plan` as an explicit ID.
 
 Resolve the absolute common Git directory and find an ID under `<git-common-dir>/dev-plan-workflow/plans/` in this order:
 
