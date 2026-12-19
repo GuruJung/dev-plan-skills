@@ -285,11 +285,51 @@ try {
         }
     }
 
+    $checker = Join-Path $PSScriptRoot '../skills/save-dev-plan/scripts/check-path.ps1'
+    function Test-Checker($RelativePath, $Mode, $Expected) {
+        $result = & $checker $meta $RelativePath $Mode
+        if ($Expected -eq 'reject') {
+            Assert-True ($LASTEXITCODE -ne 0) "accepted $RelativePath as $Mode"
+        } else {
+            Assert-True ($LASTEXITCODE -eq 0 -and $result -eq $Expected) "unexpected result for $RelativePath"
+        }
+    }
     New-Case 'junction' -Promotion
+    # Reach the invalid leaf without touching the network or losing empty components.
+    $originalError = [Console]::Error
+    try {
+        foreach ($unc in '\\localhost\share\repo', '\\localhost\share\\repo') {
+            $captured = [IO.StringWriter]::new()
+            [Console]::SetError($captured)
+            & $checker $unc 'plans/..' new
+            $expected = if ($unc.Contains('share\\')) { '' } else { '..' }
+            Assert-True ($LASTEXITCODE -ne 0 -and
+                $captured.ToString().Trim() -eq "check-path: Invalid path component: $expected".Trim()) 'UNC root split'
+        }
+    } finally {
+        [Console]::SetError($originalError)
+    }
+    Test-Checker "plans/$id/plan.md" file present
+    Test-Checker "plans/$id" dir present
+    Test-Checker 'plans/new/state.json' new missing
+    Test-Checker 'plans/new' probe-dir missing
+    Test-Checker "plans/$id" probe-file reject
+    Test-Checker "plans/$id" new reject
+    Test-Checker 'plans/new/state.json' file reject
+    Test-Checker 'absent/../../outside' new reject
+    Test-Checker 'plans/.. /outside' new reject
+    Test-Checker 'plans/file:stream' new reject
+    Test-Checker $main dir reject
+    Assert-True (![IO.Directory]::Exists("$meta/plans/new")) 'preflight created a directory'
     $outside = Join-Path $root 'outside'
     [IO.Directory]::Move($planDir, $outside)
     $null = New-Item -ItemType Junction -Path $planDir -Target $outside
     try {
+        Test-Checker "plans/$id" dir reject
+        Test-Checker "plans/$id/plan.md" file reject
+        Test-Checker "plans/$id/integration.complete" probe-file reject
+        Test-Checker "plans/$id/state.json" new reject
+        Assert-True ([IO.File]::Exists("$outside/plan.md")) 'changed junction target'
         Test-Promotion $false
         Add-Feature
         Test-Integration 22 @{ SkipSmoke = $true }

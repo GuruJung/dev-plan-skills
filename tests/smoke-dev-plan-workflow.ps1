@@ -12,6 +12,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Smoke install failed' }
     & $install -Check
     if ($LASTEXITCODE -ne 0) { throw 'Smoke verification failed' }
+    $checker = Join-Path $env:DEV_PLAN_WORKFLOW_TARGET_ROOT 'save-dev-plan/scripts/check-path.ps1'
+    & $checker $env:DEV_PLAN_WORKFLOW_TARGET_ROOT 'implement-dev-plan/scripts/promote-spec.ps1' file
+    if ($LASTEXITCODE -ne 0) { throw 'Installed path checker failed' }
     & "$PSScriptRoot/../scripts/uninstall-global-skills.ps1"
     if ($LASTEXITCODE -ne 0) { throw 'Smoke uninstall failed' }
     foreach ($name in 'create-dev-plan', 'save-dev-plan', 'implement-dev-plan') {

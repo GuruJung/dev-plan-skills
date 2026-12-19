@@ -155,9 +155,11 @@ function Get-SourceManifests {
         }
     }
     $scripts = "$sourceRoot\implement-dev-plan\scripts"
-    foreach ($name in 'promote-spec.ps1','integrate-feature.ps1','workflow-common.ps1') {
+    foreach ($name in "$sourceRoot\save-dev-plan\scripts\check-path.ps1",
+                       "$scripts\promote-spec.ps1","$scripts\integrate-feature.ps1","$scripts\workflow-common.ps1") {
+        if (![IO.File]::Exists($name)) { throw "Missing PowerShell helper: $name" }
         $tokens = $errors = $null
-        [void][Management.Automation.Language.Parser]::ParseFile("$scripts\$name", [ref]$tokens, [ref]$errors)
+        [void][Management.Automation.Language.Parser]::ParseFile($name, [ref]$tokens, [ref]$errors)
         if ($errors.Count) { throw "Invalid PowerShell helper $name - $($errors[0])" }
     }
     return $result

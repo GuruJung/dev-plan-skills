@@ -80,8 +80,11 @@
   `$save-dev-plan`이 저장하거나 기존 저장물과의 일치를 검증한 직후 확정된 ID로
   `$implement-dev-plan`에 추가 확인 없이 한 번 위임한다. 댓글, 단순 동의, `done`이나
   인계 정보만으로 구현을 승인하지 않는다. 새 대화에는 자동 실행 권한을 넘기지 않는다.
-- 직접 호출한 `$save-dev-plan`과 이전 `continuation: save-only`는 저장 전용이다.
+- 검토 원문 링크와 현행 필수 항목이 있는 계획만 저장한다. 직접 호출한 `$save-dev-plan`은
+  저장 전용이다. 승인된 인계에는 `continuation: implement-dev-plan`을 요구한다.
   저장 실패, 불일치나 복구 선택 대기 중에는 구현을 시작하지 않는다.
+- 저장·재사용·구현·복구에서 계획 파일과 실행 상태에 접근하기 전에 스크립트로 경로를
+  검증한다. 검증에 실패하면 대상을 변경하거나 다른 경로로 우회하지 않고 중단한다.
 - `$implement-dev-plan`은 기능 명세만 승격하고 `Current Spec Impact`를 적용하며 로컬
   계획은 실행 산출물로만 사용한다.
 - 구현 단계에서는 독립적인 탐색·분석·검증·구현 작업을 필요할 때 subagent에 위임할 수 있다.
@@ -138,7 +141,8 @@
 [`20261105-incremental-validation-resource-isolation`](specs/20261105-incremental-validation-resource-isolation/spec.md),
 [`20261106-revalidate-latest-main-intent`](specs/20261106-revalidate-latest-main-intent/spec.md),
 [`20261219-integrate-plan-plugin`](specs/20261219-integrate-plan-plugin/spec.md),
-[`20261219-auto-load-plan-guidance`](specs/20261219-auto-load-plan-guidance/spec.md)에 있다.
+[`20261219-auto-load-plan-guidance`](specs/20261219-auto-load-plan-guidance/spec.md),
+[`20261219-streamline-dev-plan-skills`](specs/20261219-streamline-dev-plan-skills/spec.md)에 있다.
 
 ## 실행 환경과 전역 설치
 

@@ -44,6 +44,32 @@ make_repo() {
   git -C "$case_root" commit -qm 'Create fixture repository'
 }
 
+# Preflight must inspect parents before following any candidate or recovery file.
+checker=$repo_root/skills/save-dev-plan/scripts/check-path.sh
+paths="$test_root/검사 paths"
+mkdir -p "$paths/plans/example" "$paths/outside"
+printf 'keep' >"$paths/outside/state.json"
+printf 'state' >"$paths/plans/example/state.json"
+[[ $("$checker" "$paths" plans/example/state.json file) == present ]]
+[[ $("$checker" "$paths" plans/example dir) == present ]]
+[[ $("$checker" "$paths" plans/new/plan.md new) == missing ]]
+[[ $("$checker" "$paths" plans/new probe-dir) == missing ]]
+assert_absent "$paths/plans/new"
+expect_failure 'overwrote existing ID' "$checker" "$paths" plans/example new
+expect_failure 'accepted absent state' "$checker" "$paths" plans/new/state.json file
+expect_failure 'accepted directory as file' "$checker" "$paths" plans/example probe-file
+expect_failure 'accepted file as parent' "$checker" "$paths" plans/example/state.json/child new
+expect_failure 'escaped via missing parent' "$checker" "$paths" missing/../../outside new
+expect_failure 'accepted absolute path' "$checker" "$paths" "$paths/outside" dir
+ln -s "$paths/outside" "$paths/plans/linked"
+ln -s "$paths/outside/state.json" "$paths/plans/example/plan.md"
+ln -s "$paths/missing" "$paths/plans/example/integration.complete"
+expect_failure 'accepted linked root' "$checker" "$paths/plans/linked" state.json file
+expect_failure 'followed directory link' "$checker" "$paths" plans/linked/state.json file
+expect_failure 'followed file link' "$checker" "$paths" plans/example/plan.md probe-file
+expect_failure 'accepted dangling marker' "$checker" "$paths" plans/example/integration.complete new
+[[ $(cat "$paths/outside/state.json") == keep && $(cat "$paths/plans/example/state.json") == state ]]
+
 # Promotion commits only the feature spec, removes temporary spec, retains local plan, and is idempotent.
 make_repo "명세 promotion"
 feature_id=20260830-example

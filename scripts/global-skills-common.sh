@@ -282,6 +282,9 @@ validate_sources() {
       "$metadata" || fail "unexpected implicit invocation policy: $metadata"
   done
 
+  local checker=$source_root/save-dev-plan/scripts/check-path.sh
+  [[ -f "$checker" && ! -L "$checker" && -x "$checker" ]] && bash -n "$checker" ||
+    fail 'missing or invalid path checker'
   [[ -x "$source_root/implement-dev-plan/scripts/integrate-feature.sh" ]] ||
     fail 'integration helper is not executable'
   [[ -x "$source_root/implement-dev-plan/scripts/promote-spec.sh" ]] ||

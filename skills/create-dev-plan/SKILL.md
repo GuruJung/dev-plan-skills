@@ -1,105 +1,57 @@
 ---
 name: create-dev-plan
-description: Follow @Plan guidance to interview the user and produce a standard or native-goal-loop development plan that separates a durable feature spec from a local implementation plan, with an approved save-then-implement handoff. Use only when the user explicitly invokes "$create-dev-plan".
+description: 'Plan a change with @Plan, separating durable intent from local execution. Use only on explicit "$create-dev-plan" requests.'
 ---
 
 # Create Dev Plan
 
-Use the user's current conversation language for questions, status, and prose artifacts unless the user explicitly requests another language. Preserve commands, identifiers, paths, enum values, and YAML or JSON keys exactly.
+Use the user's language unless asked otherwise. Preserve commands, paths, identifiers, enums and keys.
 
-Specify eval and smoke commands for the actual environment. Use Bash on Linux and macOS and PowerShell on Windows. Do not assume Git Bash or WSL on Windows.
+## Start planning
 
-## Apply @Plan guidance for this feature
+1. Continue the brief and interview if OpenAI `@Plan` is active for this request or selected alongside this skill. Installation or unrelated mentions do not count. Start fresh for a new feature unless the user specifies a brief.
+2. Otherwise automatically load the enabled official `plan:plan` instructions here. Verify OpenAI origin, enabled status and actual path in the active skill and plugin inventories (`skills/list`, `codex plugin list --json`). Read `SKILL.md` and required relative guides, including software and the selected brief format. Never pin a path or version, guess from names or cache, enable plugins or claim UI activation.
+3. If unavailable, ambiguous, disabled or unreadable, stop without repository changes. Explain why, how to check installation and how to retry with `@Plan` and `$create-dev-plan` together.
 
-1. Reuse the active OpenAI `@Plan` workflow for this request, including a simultaneous mention. Continue its brief and interview. For a new feature start fresh unless the user identifies a brief to reuse. Installation or an unrelated earlier mention does not mean planning has started.
-2. Otherwise, automatically load the instructions for the enabled official `plan:plan` skill. Resolve its origin, enabled status and actual path through the host's active skills and plugin inventory (for example, `skills/list` and `codex plugin list --json`). Verify the OpenAI provider, not just a matching name. Read its `SKILL.md` and required relative guides, including software planning and the applicable brief guide. Apply them here without claiming the host activated its UI. Never pin a version or home path, enable a plugin, or pick a cached copy by directory name.
-3. If the official skill is missing or disabled, its origin or path is unclear, or required instructions are unreadable, stop without repository changes. Explain the cause and how to check the installation. Ask the user to retry by selecting the official `@Plan` and `$create-dev-plan` together.
+Follow `@Plan` from research through final review without another prompt. Edit only one Page or Markdown brief and its supporting material. Keep drafts and supporting files outside the worktree and workflow metadata.
 
-In both cases, proceed directly to the current spec and repository investigation using the original request in this conversation without another prompt. Follow `@Plan` guidance for research, interviewing, brief updates and final review. Keep one Page or Markdown brief. Keep Markdown and supporting materials outside the working tree and workflow metadata. While planning, change only planning documents. Do not persist execution artifacts, create branches or implement.
+Read `docs/dev-plans/current-spec.md` first if present. For rationale consult only relevant `docs/dev-plans/specs/*/spec.md` linked there. Check code, tests, applicable `AGENTS.md`, overrides and review guides. Ask about material gaps in intent. No previous Page is required.
 
-## Ground the interview
+Choose and announce `standard` for bounded work or `goal-loop` for repeated optimization against a measurable target. Only if still unclear, ask the user to choose between these two using localized labels and structured input when available.
 
-When `docs/dev-plans/current-spec.md` exists, read it first for current product intent. Read only `docs/dev-plans/specs/*/spec.md` documents that are relevant to the task and linked from the current spec when decision rationale is needed. Do not infer intent outside current-spec coverage from code; ask the user when that intent is material.
+## Capture decisions
 
-Check actual behavior against relevant code and tests. Do not require prior Pages to plan from a fresh clone.
-After exploration, classify the feature type:
+Interview beyond this checklist as needed. Keep these exact top-level headings:
 
-- `standard`: a bounded implementation with semantic acceptance criteria;
-- `goal-loop`: repeated implementation or tuning against a measurable target.
+- `Tracked Feature Spec`: summary, requirements, exclusions, observable contracts, constraints, failure and recovery behavior, rationale and semantic acceptance criteria that survive reimplementation. Include localized `User Decisions` with each topic, choice, scope and stated tradeoff or reason (note if unstated). Exclude agent defaults and repository facts from decisions.
+- `Local Implementation Plan`: approach, affected files and symbols, sequence, commands, checkpoints, budgets, verification and execution decisions.
 
-When the type is clear, select it directly, briefly report the selection, and continue with that interview. Only when it remains unclear after exploration, require a choice between `standard` and `goal-loop`. Localize displayed labels while preserving these internal values and use structured user input when available. Do not offer another type.
+In `Current Spec Impact` specify exactly what to `add`, `replace` or `remove`. Plan a missing current spec scoped to decisions under this system including the new intent. Preserve coverage, retained meaning and rationale. Match all prose to the feature spec's predominant language. Ignore and preserve frontmatter, code, commands, paths, identifiers, enums and keys. Ask if unclear. For unchanged intent write `No change` and list invariants. Do not translate or touch the current spec then.
 
-The type-specific instructions below are additional matters to resolve; they do not limit the scope of questions to those items.
+### Goal-loop additions
 
-## Separate durable intent from execution information
+- Spec: outcome, metric, unit, direction, target, tolerance, correctness, performance and quality guardrails, permitted and forbidden changes, compatibility.
+- Local `Goal Contract`: reproducible baseline and measurement commands, success and tie rules, reporting, checkpoints, stopping and replanning. Estimate cost and propose budgets. Require explicit approval of at least one numeric limit (iterations, elapsed time or tokens). Set a native token budget only for an approved token count.
+- Native objective (at most 4,000 characters): outcome, target, constraints, verification and future local plan path. Start from a clean commit, log every trial, keep only valid improvements and restore worse or failed agent changes to the best commit. Stop on unexpected changes. Verify target and guardrails before closing the goal. Review and integration follow separately.
 
-Classify each requirement and decision using these rules:
+## Plan verification
 
-- Put outcomes, observable behavior, public contracts, exclusions, constraints, failure and recovery expectations, decision rationale, and semantic acceptance criteria that must survive a complete implementation replacement in `Tracked Feature Spec`.
-- Put code-derived files, symbols, internal flow, implementation order, commands, checkpoints, one-time budgets, and operational procedure in `Local Implementation Plan`.
-- Do not put short-lived execution choices in the tracked spec or present implementation details as current product intent.
+Map relevant review rules and risks (correctness, security, performance, maintenance, regressions, callers and edge cases) to acceptance criteria and checks. Keep review output formats out of the plan. Retain mandatory checks, agreed full inspections, goal measurements and independent review of the entire change. Get agreement before changing contracts.
 
-## Interview a standard feature
+Use risk, mandatory checks and usefulness to decide and justify each boolean separately. Use Bash on Linux/macOS and PowerShell on Windows. Ask only about material uncertainty.
 
-Separate the finalized intent into the two artifacts and assess verification needs below.
+- `eval_required`: if true specify commands and success criteria, otherwise manual or semantic checks.
+- `smoke_required`: if true specify safe, repeatable local commands without deployment or irreversible effects and a feasible time limit (default 60 seconds). Fast eval alone is insufficient. If false omit the threshold and smoke contract. Integrate after verification and review without reconfirmation.
 
-## Interview a goal-loop feature
+Scope rechecks by changes to generation, inputs, environment and criteria. Plan parallel independent checks within CPU, memory and I/O limits or explain why not. For accumulated results, define when evidence remains valid, which metadata supports reuse and resumption, and when to expand inspection. Reuse only complete, verified, still-valid evidence with reliable matching paths, sizes and mtimes on low-risk changes. Metadata cannot prove identical content. Evaluate existing measurements before reruns. Report fresh and reused evidence separately.
 
-In the durable feature spec, fix the outcome, metric and unit, optimization direction, numeric target and tolerance, correctness, performance, and quality guardrails, allowed and forbidden changes, and compatibility constraints.
+For multiple resources specify limits and independent allocation, stop and resume by host and type, down to device IDs when needed. Cover verification too. Default to draining active work. For immediate release assess interruption, checkpoints and reassignment. Identify unavoidable shared effects.
 
-In the local plan, fix the reproducible baseline and measurement commands, success interpretation, at least one of maximum iterations, wall-clock duration, or token budget, best-so-far comparison and checkpoint rules, tie-breaker, reporting, stopping, and re-planning conditions. Assess the need for separate final eval and post-integration smoke independently using the criteria below, while retaining target and guardrail measurement.
+## Final review
 
-Inspect likely eval cost and recommend concrete budget choices. Do not choose a default when the user is silent. Require explicit approval of at least one numeric budget and include a native token budget only when the user approves a token count.
+Derive `YYYYMMDD-<slug>` from the title. Check Git metadata, main's spec path, branches and registered worktrees read-only. Append `-2`, `-3`, etc. on collision.
 
-Construct a native goal objective of at most 4,000 characters. Include outcome, metric target, constraints, verification, and the future local plan path. Keep detailed experiment instructions in the plan.
-
-Use this checkpoint policy:
-
-- begin from a clean baseline commit;
-- retain only guardrail-valid improvements as best-so-far commits;
-- record every experiment result;
-- restore failed or worse agent-owned experiments to the best checkpoint;
-- stop rather than discard unexpected user or concurrent changes.
-
-The native goal ends when target and guardrails are verified. Independent review and integration remain later `$implement-dev-plan` stages.
-
-## Define verification contracts and prepare for review
-
-Assess the need for eval and post-integration smoke independently. Based on applicable mandatory repository checks, actual change risk, and the usefulness of executable verification, specify `eval_required` and `smoke_required` as booleans in the local plan and briefly record why each is needed or omitted. Ask the user only about material uncertainty.
-
-- For `eval_required: true`, fix executable commands and success conditions. For `false`, do not require a separate eval contract, but retain semantic acceptance criteria and suitable manual or semantic verification. Do not invent ceremonial commands.
-- For `smoke_required: true`, fix commands that are safe and repeatable locally without deployment or irreversible external side effects, and a time threshold (default 60 seconds). Reuse eval commands or specify separate commands, with verified or reasonably expected execution within the threshold. A fast eval alone does not make smoke mandatory.
-- For `smoke_required: false`, omit `smoke_threshold_seconds` and the smoke contract. Integrate and complete after applicable verification and independent review without another user confirmation.
-
-Omitting a contract does not waive mandatory repository checks. Do not turn a failed check or unavailable environment into an unnecessary contract to pass. Reassess necessity if material risks emerge during execution.
-
-For both feature types, read applicable `AGENTS.md`, overrides, and linked review documents. Connect change-relevant constraints, invariants, and risks concerning correctness, security, performance, maintainability, regressions, related call sites, and edge cases to spec acceptance criteria and local verification methods. Do not copy native review output JSON, finding style, or priority notation into plans. Independent review after implementation examines the entire change, beyond the plan checklist.
-
-## Plan verification and resources by change impact
-
-For both feature types, scope verification to change impact. Distinguish effects on result generation, acceptance criteria, inputs, and the execution environment, and assess file stability separately from validity under current criteria. Do not plan full content inspection of past artifacts solely because resource allocation changed.
-
-For accumulated artifacts, fix evidence reuse conditions, affected-scope rechecks, and conditions for expanding to a full inspection in the local plan. For a low-risk change, evidence may be reused without another confirmation when previously verified completed artifacts remain valid under the applicable criteria and their recorded paths, sizes, and modification times match. This is not proof of content identity. Do not apply this assumption to files still being written, missing comparison records, unreliable modification times, or signs of damage. Missing records alone do not require an unnecessary full inspection; determine the scope needed to obtain evidence. For changed acceptance criteria, assess whether existing measurements suffice for reevaluation; for changed generation logic, assess whether new requirements also apply to past results.
-
-Consider verification cost and plan to run independent checks in parallel within approved CPU, memory, and I/O limits; record why parallel execution is unsuitable when applicable. For accumulated artifacts or multiple resources, specify verification resource limits and control units in the local plan. Adapt reusable evidence and metadata records and interrupted-check resumption to the target project without imposing a new shared format. Do not add these management procedures to tasks without these conditions.
-
-When allocating resources, plan independent allocation, stop, and resume state by host and resource type, including device identifiers when individual GPU control is needed. Changing one unit must not automatically change another unit's allocation or active state. Separate processes are not required. The default stop blocks new assignments to that resource and waits for running work to finish; assess safe interruption, checkpointing, and reassignment separately for immediate-release requests. If actual shared dependencies make an impact unavoidable, identify its scope and necessary actions, and apply the same allocation boundaries to verification work.
-
-Preserve mandatory repository checks, explicit full-content inspection contracts, target and guardrail measurement, and independent review of the entire change. Explicitly agree on changes to existing contracts, and plan to report actual execution separately from evidence reuse.
-
-## Fix current-spec impact
-
-In `Tracked Feature Spec`, make `Current Spec Impact` state exactly which current intentions to add, replace, or remove in `docs/dev-plans/current-spec.md`. When no current spec exists, include creation of the initial file with coverage limited to decisions made under the new system and the current intent introduced by this feature.
-
-When `Current Spec Impact` is `add`, `replace`, or `remove`, plan to make the prose language of the entire current spec, including retained content, match the predominant prose language of the tracked feature spec. Exclude frontmatter, code blocks, commands, paths, identifiers, enum values, and YAML or JSON keys from language detection and do not translate them. When the predominant prose language is unclear, ask the user which current-spec language to use. Preserve the meaning of existing current intent, coverage, and decision rationale, and do not create a partially translated mixed-language document.
-
-For a pure refactor or another change that preserves current intent, write `No change` and state the invariants to preserve. In that case, do not translate the current spec even when its language differs from the feature spec, and do not plan a provenance-only or timestamp-only current-spec edit.
-
-## Finalize the plan
-
-Generate `YYYYMMDD-<slug>` from the feature title. Inspect `<git-common-dir>/dev-plan-workflow/plans/`, `docs/dev-plans/specs/<id>/spec.md` in the main worktree, branches, and registered worktrees read-only. Append `-2`, `-3`, and so on for a collision.
-
-Allow only `standard` or `goal-loop` in final frontmatter:
+Start the brief with this frontmatter (leading YAML code block on a Page). Substitute the chosen type and actual verification policy.
 
 ```yaml
 ---
@@ -121,23 +73,9 @@ execution_handoff:
 ---
 ```
 
-The booleans above are examples; replace each with the assessed value and omit the threshold when smoke is unnecessary. Specify both booleans in new plans.
+Complete all fields, decisions and both sections. Keep the full reviewed source or a verifiable revision in this conversation. Present the `@Plan` summary and link to the full brief. Only now may it be saved. Before asking for approval, explain save-only and the scope of approval: saving, branch and worktree creation, implementation, evaluation, independent review and local integration.
 
-Include these two top-level sections:
-
-1. `Tracked Feature Spec`: summary, requirements and exclusions, `Current Spec Impact`, user decisions, and acceptance criteria.
-2. `Local Implementation Plan`: implementation approach, work sequence, verification needs and methods, necessary contracts, and execution decisions.
-
-Include a localized `User Decisions` section in every tracked spec. Record the decision topic, the user's selection, any stated reason or tradeoff, and its scope. When no reason was given, say so instead of inventing one. Do not record repository facts or agent defaults as user decisions.
-
-For a goal loop, put durable target and guardrails in the tracked spec and the complete `Goal Contract`, including native objective and budgets, in the local plan.
-
-## Final review and handoff
-
-Before `@Plan` asks for implementation approval, finish research and resolve every decision required for storage. Put the complete frontmatter and both sections above in the same brief. Keep the exact top-level headings `Tracked Feature Spec` and `Local Implementation Plan`. In a Page, use a leading YAML code block for the frontmatter. Keep the full reviewed text or a verifiable revision reference in this conversation for comparison. Never substitute a summary for the source.
-
-Only after checking all required fields, present the `@Plan` final summary and link to the complete brief. This is the first point at which the plan can be saved. Explain the save-only option (`$save-dev-plan`) and the scope of implementation approval before the plugin's approval question. Approval covers saving, branch and worktree creation, implementation, evaluation, independent review and local integration of this plan.
-
-Only the user's implementation choice or explicit request in their own words for this latest reviewed plan in this conversation authorizes the automatic handoff. Recheck the brief and comments (or reread Markdown) before acting. Return to review on material changes or reopened decisions. Stop if identity or content cannot be verified. Agreement with a detail, a `done` status or the marker alone grants no execution authority.
-
-If the user explicitly requests `$save-dev-plan`, finish planning and perform only that save. On implementation approval, delegate to `$save-dev-plan` first. Only after a successful save or verified reuse may it delegate once to `$implement-dev-plan` with the resolved ID, without another confirmation. Never implement directly. If automatic handoff is unavailable, explain how to save explicitly and then run `$implement-dev-plan <id>` with the reported ID. Resolve any save failure or mismatch first.
+- An explicit `$save-dev-plan` request saves only.
+- Only the user's implementation choice or explicit request to implement this latest review here authorizes automatic handoff. Agreement on details, comments, `done` and metadata never suffice.
+- Recheck the source and comments. Reopen review on material changes or reopened decisions. Stop if identity or content is uncertain.
+- Delegate to `$save-dev-plan`. Only after successful save or verified reuse may it invoke `$implement-dev-plan` once with the resolved ID without reconfirmation. Never implement directly. Resolve failures or mismatches first. If automation is unavailable, explain manual save followed by `$implement-dev-plan <id>`.

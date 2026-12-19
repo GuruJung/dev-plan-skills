@@ -8,7 +8,10 @@ export DEV_PLAN_WORKFLOW_TARGET_ROOT="$sandbox/skills"
 export DEV_PLAN_WORKFLOW_BACKUP_ROOT="$sandbox/backups"
 "$repo/scripts/install-global-skills.sh"
 "$repo/scripts/install-global-skills.sh" --check
+sandbox=$(cd "$sandbox" && pwd -P)
 helpers=$sandbox/skills/implement-dev-plan/scripts
+checker=$sandbox/skills/save-dev-plan/scripts/check-path.sh
+"$checker" "$sandbox" skills/implement-dev-plan/scripts/promote-spec.sh file
 main=$sandbox/main
 feature=$sandbox/feature
 id=20261213-smoke
@@ -20,9 +23,11 @@ git -C "$main" config user.email test@example.invalid
 git -C "$main" config commit.gpgSign false
 git -C "$main" commit -q --allow-empty -m Initial
 git -C "$main" worktree add -qb "feature/$id" "$feature"
+"$checker" "$main/.git" "dev-plan-workflow/plans/$id" new
 mkdir -p "$plan"
 printf 'Plan\n' >"$plan/plan.md"
 printf 'Spec\n' >"$plan/spec.md"
+"$checker" "$main/.git" "dev-plan-workflow/plans/$id/plan.md" file
 "$helpers/promote-spec.sh" --feature-id "$id" --metadata-dir "$metadata" --feature-worktree "$feature"
 "$helpers/integrate-feature.sh" --feature-id "$id" --metadata-dir "$metadata" \
   --feature-worktree "$feature" --main-worktree "$main" --feature-title Smoke \
