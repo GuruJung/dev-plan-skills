@@ -169,6 +169,7 @@ for language_dir in skills skills-ko; do
   for marker in '../save-dev-plan/scripts/check-path.' 'scripts/promote-spec.sh' 'scripts/promote-spec.ps1' \
     'scripts/integrate-feature.sh' 'scripts/integrate-feature.ps1' 'integration.pending' 'integration-ready' \
     'integrated_main_sha' 'validated_feature_head' 'validated_main_sha' 'recovery-required' \
+    'fork_turns="none"' '$implement-dev-plan <id>' \
     'eval-results.json' 'review.md' 'P0-P2' 'merge-base' '--recover-pending finish' '--recover-pending rollback'; do
     assert_contains "$implement" "$marker"
   done
@@ -190,6 +191,22 @@ for language_dir in skills skills-ko; do
     assert_contains "$save" 'atomically rename'
     assert_contains "$implement" 'repeat dispatch'
     assert_contains "$implement" 'one fresh reviewer'
+    assert_contains "$implement" 'Only the main agent manages'
+    assert_contains "$implement" 'exclusively to isolated implementers'
+    assert_contains "$implement" 'Never forward a copy or summary'
+    assert_contains "$implement" 'Default to one implementer'
+    assert_contains "$implement" 'independent work with disjoint edits'
+    assert_contains "$implement" 'confirm edits have stopped before reassignment'
+    assert_contains "$implement" 'Stop implementation if no implementer is available'
+    assert_contains "$implement" 'history isolation cannot be verified'
+    assert_contains "$implement" 'Preserve existing changes'
+    assert_contains "$implement" 'first assign each fix to its original implementer'
+    assert_contains "$implement" 'only if that owner cannot be reused'
+    assert_contains "$implement" 'the main agent reruns affected checks'
+    assert_contains "$implement" 'same reviewer within one review stage'
+    assert_contains "$implement" 'Only implementers edit conflicting content'
+    assert_contains "$implement" 'Do not create an implementer for steps without edits'
+    assert_absent "$implement" 'Delegate independent work when useful'
     assert_contains "$implement" 'Do not automatically push'
   else
     reuse='함께 선택'
@@ -204,6 +221,23 @@ for language_dir in skills skills-ko; do
     assert_contains "$save" '원자적으로 이름 변경'
     assert_contains "$implement" '중복 인계'
     assert_contains "$implement" '리뷰어 에이전트 한 명'
+    assert_contains "$implement" '메인 에이전트만 승인 범위'
+    assert_contains "$implement" '독립 구현자에게만 맡기세요'
+    assert_contains "$implement" '대화 사본이나 요약을 전달하지'
+    assert_contains "$implement" '기본은 구현자 한 명'
+    assert_contains "$implement" '독립적이고 편집 영역이 겹치지'
+    assert_contains "$implement" '편집 종료를 확인한 뒤에만 재배정'
+    assert_contains "$implement" '구현자를 확보할 수 없거나'
+    assert_contains "$implement" '이력 격리를 확인할 수 없거나'
+    assert_contains "$implement" '구현을 중단하세요'
+    assert_contains "$implement" '기존 변경을 보존하고'
+    assert_contains "$implement" '원래 담당 구현자에게'
+    assert_contains "$implement" '담당자를 재사용할 수 없을 때만'
+    assert_contains "$implement" '메인이 영향받은 검사를 다시 실행'
+    assert_contains "$implement" '동일 리뷰어에게 재검토'
+    assert_contains "$implement" '충돌 내용은 구현자만 수정'
+    assert_contains "$implement" '편집이 없으면 구현자를 만들지'
+    assert_absent "$implement" '편집 영역을 분리해 독립 작업을 위임하세요'
     assert_contains "$implement" '자동으로 push하거나'
   fi
   [[ "$entry" == *"$reuse"*'plan:plan'*"$load"* || "$entry" == *"$reuse"*"$load"*'plan:plan'* ]] ||

@@ -113,6 +113,23 @@ assert_order "$english_readme" 'If `@Plan` is active for this feature' 'Otherwis
 assert_order "$korean_readme" '같은 기능의 `@Plan`이 진행 중이거나' '그 외에는 활성화된 공식 `plan:plan` 지침을 자동으로' \
   '문서를 검토한다' '같은 대화의 최신 검토안'
 
+# Both entry paths require isolation and describe recovery using the saved ID.
+assert_order "$english_readme" '### Implementation requirements' '$implement-dev-plan <feature-id>' '## Skill reference'
+assert_order "$korean_readme" '### 구현 실행 요건' '$implement-dev-plan <feature-id>' '## 스킬 역할'
+for marker in 'require a separate implementer who does not' 'inherit the planning conversation' \
+  'The main agent manages' 'The default is one implementer' 'A separate reviewer' \
+  'only if the original owner cannot be reused' 'history isolation cannot be verified' \
+  'the main agent stops' 'implementation without editing directly' 'preserves existing changes' \
+  'then resume with the same ID'; do
+  assert_contains "$english_readme" "$marker"
+done
+for marker in '계획 대화 이력을 상속하지 않는 별도 구현자가 필요하다' '메인 에이전트는 진행과' \
+  '기본은 한 명' '별도 리뷰어' '원래 담당 구현자를 재사용할 수 없을 때만' \
+  '이력 격리를 확인할 수 없으면 메인이 직접 편집하지 않고 구현을 중단' \
+  '기존 변경을 보존하고' '원인을 해결한 뒤 같은 ID로'; do
+  assert_contains "$korean_readme" "$marker"
+done
+
 english_blocks=$(mktemp "${TMPDIR:-/tmp}/readme-english-blocks.XXXXXX")
 korean_blocks=$(mktemp "${TMPDIR:-/tmp}/readme-korean-blocks.XXXXXX")
 cleanup() {

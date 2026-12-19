@@ -69,6 +69,21 @@ fails or the saved artifacts do not match the plan.
 Changes to the agreed scope require another review. Agreeing with a detail or marking the Page
 `done` does not authorize implementation. Use `$save-dev-plan` directly to save only.
 
+### Implementation requirements
+
+Both direct invocation and automatic handoff require a separate implementer who does not
+inherit the planning conversation. The main agent manages progress, Git operations, final
+verification decisions and integration. The implementer reads the approved spec and local
+plan, makes edits and verifies them. The default is one implementer. Only independent work
+with disjoint edits can run in parallel. A separate reviewer examines the entire change.
+Review fixes go to a new isolated implementer only if the original owner cannot be reused.
+
+If no implementer is available or history isolation cannot be verified, the main agent stops
+implementation without editing directly. It preserves existing changes and reports the cause
+and preserved state. Resolve the issue, then resume with the same ID using
+`$implement-dev-plan <feature-id>`. Completion reports and integration recovery without edits
+require no implementer.
+
 ## Skill reference
 
 | Skill | When to invoke it | Result |
