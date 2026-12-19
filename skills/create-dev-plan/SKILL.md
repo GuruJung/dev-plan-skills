@@ -1,6 +1,6 @@
 ---
 name: create-dev-plan
-description: Use @Plan to interview the user and produce a standard or native-goal-loop development plan that separates a durable feature spec from a local implementation plan, with an approved save-then-implement handoff. Use only when the user explicitly invokes "$create-dev-plan".
+description: Follow @Plan guidance to interview the user and produce a standard or native-goal-loop development plan that separates a durable feature spec from a local implementation plan, with an approved save-then-implement handoff. Use only when the user explicitly invokes "$create-dev-plan".
 ---
 
 # Create Dev Plan
@@ -9,14 +9,13 @@ Use the user's current conversation language for questions, status, and prose ar
 
 Specify eval and smoke commands for the actual environment. Use Bash on Linux and macOS and PowerShell on Windows. Do not assume Git Bash or WSL on Windows.
 
-## Start @Plan for this feature
+## Apply @Plan guidance for this feature
 
 1. Reuse the active OpenAI `@Plan` workflow for this request, including a simultaneous mention. Continue its brief and interview. For a new feature start fresh unless the user identifies a brief to reuse. Installation or an unrelated earlier mention does not mean planning has started.
-2. Otherwise invoke `@Plan` once with the original request in this conversation if the host supports it. If the outcome is uncertain, check for an existing run or brief before proceeding. Do not start a second run or chat.
-3. Without a direct invocation mechanism, automatically load the enabled official `plan:plan` skill. Resolve its origin, enabled status and actual path through the host's active skills and plugin inventory (for example, `skills/list` and `codex plugin list --json`). Verify the OpenAI provider, not just a matching name. Read its `SKILL.md` and required relative guides, including software planning and the applicable brief guide. Apply them here without claiming the host activated its UI. Never pin a version or home path, enable a plugin, or pick a cached copy by directory name.
-4. If activation is unresolved, the official skill is missing, disabled or ambiguous, or required instructions are unreadable, stop without repository changes. Explain the cause and how to retry with the official `@Plan` and `$create-dev-plan` together.
+2. Otherwise, automatically load the instructions for the enabled official `plan:plan` skill. Resolve its origin, enabled status and actual path through the host's active skills and plugin inventory (for example, `skills/list` and `codex plugin list --json`). Verify the OpenAI provider, not just a matching name. Read its `SKILL.md` and required relative guides, including software planning and the applicable brief guide. Apply them here without claiming the host activated its UI. Never pin a version or home path, enable a plugin, or pick a cached copy by directory name.
+3. If the official skill is missing or disabled, its origin or path is unclear, or required instructions are unreadable, stop without repository changes. Explain the cause and how to check the installation. Ask the user to retry by selecting the official `@Plan` and `$create-dev-plan` together.
 
-On success, proceed directly to the current spec and repository investigation without another prompt. Use `@Plan` for research, interviewing, brief updates and final review. Keep one Page or Markdown brief. Keep Markdown and supporting materials outside the working tree and workflow metadata. While planning, change only planning documents. Do not persist execution artifacts, create branches or implement.
+In both cases, proceed directly to the current spec and repository investigation using the original request in this conversation without another prompt. Follow `@Plan` guidance for research, interviewing, brief updates and final review. Keep one Page or Markdown brief. Keep Markdown and supporting materials outside the working tree and workflow metadata. While planning, change only planning documents. Do not persist execution artifacts, create branches or implement.
 
 ## Ground the interview
 

@@ -53,9 +53,10 @@ The `$` is part of the skill name. Enter these prompts in Codex.
 $create-dev-plan <describe the change>
 ```
 
-For the same feature, the skill continues an active `@Plan` or starts it automatically.
-If the host cannot invoke it directly, the skill loads the enabled official `plan:plan`
-instructions in this chat. This may not open the plugin UI. If the official skill cannot
+If `@Plan` is active for this feature or you select it alongside `$create-dev-plan`, the skill
+continues the same brief and interview. Otherwise, it automatically loads the instructions for
+the enabled official `plan:plan` skill and applies them in this chat.
+Loading the instructions may not open the plugin UI. If the official skill cannot
 be verified or read, check the installation and retry with `@Plan` and `$create-dev-plan` together.
 
 Review the summary and linked Page or Markdown brief. It contains both `Tracked Feature Spec`

@@ -1,7 +1,7 @@
 interface:
   display_name: "Create Dev Plan"
   short_description: "Create a plan with an implementation handoff"
-  default_prompt: "Use $create-dev-plan to start or continue planning with @Plan and prepare the complete brief for review."
+  default_prompt: "Use $create-dev-plan to plan this change and prepare the complete brief for review."
 
 policy:
   allow_implicit_invocation: false

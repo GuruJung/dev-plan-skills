@@ -168,6 +168,19 @@ for language_dir in skills skills-ko; do
   automatic_trigger: implement-this-plan
   continuation: implement-dev-plan' ]] || fail "incompatible handoff in $file"
   done
+  # Only the planning entry is changing. Explicit user retries and save-only calls remain valid.
+  entry=$(awk '/^## / { if (++section == 2) exit } section == 1' "$create")
+  if grep -Ei 'invoke `@Plan`|direct invocation|host supports it|호스트가 지원|직접 호출|한 번 호출' <<<"$entry"; then
+    fail "obsolete automatic plugin invocation in $create"
+  fi
+  if [[ "$language_dir" == skills ]]; then
+    reuse='including a simultaneous mention'
+    load='Otherwise, automatically load the instructions for the enabled official `plan:plan`'
+  else
+    reuse='이미 진행 중이거나 함께 호출됐으면'
+    load='그 외에는 활성화된 공식 `plan:plan` 지침을 자동으로 불러오세요'
+  fi
+  [[ "$entry" == *"$reuse"*"$load"* ]] || fail "missing Plan reuse or instruction loading in $create"
   for marker in 'plan:plan' 'skills/list' 'codex plugin list --json' 'SKILL.md'; do
     assert_contains "$create" "$marker"
   done
@@ -176,6 +189,7 @@ for language_dir in skills skills-ko; do
     assert_contains "$save" "$marker"
   done
 done
+assert_absent "$repo_root/skills/create-dev-plan/agents/openai.yaml" '@Plan'
 assert_contains "$repo_root/skills/create-dev-plan/SKILL.md" 'without another prompt'
 assert_contains "$repo_root/skills-ko/create-dev-plan/SKILL.md" '추가 입력 없이'
 assert_contains "$repo_root/skills/save-dev-plan/SKILL.md" 'Do not save a draft.'

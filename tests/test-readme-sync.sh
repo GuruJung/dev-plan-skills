@@ -103,9 +103,15 @@ for file in "$english_readme" "$korean_readme"; do
   if grep -Ei '((Plan|Default)[ -](mode|모드)|Implement this plan)' "$file"; then
     fail "obsolete host instructions in $file"
   fi
+  quick_start=$(awk '/^## (Quick start|빠른 시작)$/ { show = 1; next } /^## / { show = 0 } show' "$file")
+  if grep -Ei 'starts it automatically|host cannot invoke|자동으로 시작한다|호스트가 직접 호출' <<<"$quick_start"; then
+    fail "obsolete automatic plugin invocation in $file"
+  fi
 done
-assert_order "$english_readme" 'starts it automatically' 'Review the summary' 'saves the same conversation'
-assert_order "$korean_readme" '자동으로 시작한다' '문서를 검토한다' '같은 대화의 최신 검토안'
+assert_order "$english_readme" 'If `@Plan` is active for this feature' 'Otherwise, it automatically loads' \
+  'Review the summary' 'saves the same conversation'
+assert_order "$korean_readme" '같은 기능의 `@Plan`이 진행 중이거나' '그 외에는 활성화된 공식 `plan:plan` 지침을 자동으로' \
+  '문서를 검토한다' '같은 대화의 최신 검토안'
 
 english_blocks=$(mktemp "${TMPDIR:-/tmp}/readme-english-blocks.XXXXXX")
 korean_blocks=$(mktemp "${TMPDIR:-/tmp}/readme-korean-blocks.XXXXXX")

@@ -38,11 +38,12 @@
 
 ## 워크플로
 
-- 사용자가 `$create-dev-plan`을 호출하면 같은 기능에서 진행 중인 공식 `@Plan`을 이어가거나
-  원래 요청으로 같은 대화에서 한 번 호출한다. 직접 호출 수단이 없으면 활성화된 OpenAI
-  `plan:plan`의 실제 지침과 필요한 가이드를 자동으로 읽어 적용한다. 호출 결과가 불확실하면
-  중복 실행을 피하고, 출처·활성 상태나 필수 지침을 확인할 수 없으면 무변경 중단한다.
-- 추가 입력 없이 `@Plan`에 조사와 인터뷰를 맡긴다. 이 파일로 현재 의도를 먼저 확인한 뒤
+- `$create-dev-plan`은 같은 기능에서 진행 중이거나 사용자가 함께 지정한 공식 `@Plan`의
+  문서와 인터뷰를 이어간다. 그 외에는 활성화된 OpenAI `plan:plan`의 지침과 필요한 가이드를
+  자동으로 읽어 같은 대화에 적용한다. 출처·활성 상태·실제 경로나 필수 지침을 확인할 수
+  없으면 저장소 변경 없이 중단하고 원인과 재시도 방법을 안내한다.
+- 두 경우 모두 추가 입력 없이 원래 요청으로 조사를 시작하고 최종 검토까지 `@Plan` 지침을
+  따른다. 이 파일로 현재 의도를 먼저 확인한 뒤
   코드와 테스트를 조사한다. 결정 이유가 필요할 때만 여기서 연결한 관련 기능 명세를 읽는다.
   이전 Page가 없는 새 복제본에서도 완료된 기능의 의도와 근거를 확인할 수 있어야 한다.
 - 계획 중에는 저장소와 실행 상태를 변경하지 않는다. 프로젝트별 리뷰 지침과 변경에 관련된
@@ -136,7 +137,8 @@
 [`20260920-expand-implementation-delegation`](specs/20260920-expand-implementation-delegation/spec.md),
 [`20261105-incremental-validation-resource-isolation`](specs/20261105-incremental-validation-resource-isolation/spec.md),
 [`20261106-revalidate-latest-main-intent`](specs/20261106-revalidate-latest-main-intent/spec.md),
-[`20261219-integrate-plan-plugin`](specs/20261219-integrate-plan-plugin/spec.md)이다.
+[`20261219-integrate-plan-plugin`](specs/20261219-integrate-plan-plugin/spec.md),
+[`20261219-auto-load-plan-guidance`](specs/20261219-auto-load-plan-guidance/spec.md)에 있다.
 
 ## 실행 환경과 전역 설치
 
